@@ -2138,7 +2138,7 @@
     <div class="momo-modal-card rounded-3xl max-w-md w-full overflow-hidden">
       <div class="momo-modal-header-purple px-5 py-3.5">
         <span class="inline-block bg-yellow-300 text-purple-950 text-[10px] font-black px-2.5 py-0.5 rounded-full mb-1">ワープ駅</span>
-        <h2 class="font-momo-display text-xl text-white text-outline-dark">どのワープ駅へ飛びますか？</h2>
+        <h2 class="font-momo-display text-xl text-white text-outline-dark">ミステリーワープ発動！？</h2>
       </div>
       <div class="p-4 sm:p-5">
         <div id="warp-list" class="space-y-2 max-h-[55vh] overflow-y-auto custom-scroll mb-4 pr-1"></div>
@@ -6539,10 +6539,17 @@
       if (cardCountEl) cardCountEl.textContent = `${p.cards.length} / 6枚`;
       const cardsBox = document.getElementById('status-cards-box');
       if (cardsBox) {
+        const myHeroes = getPlayerHeroes(p.idx);
+        const heroBannerHtml = myHeroes.length > 0
+          ? `<div class="w-full mb-2 p-2 rounded-xl bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-400">
+               <div class="text-[10px] font-black text-amber-900 mb-1">⚔️ 仲間の歴史ヒーロー（${myHeroes.length} / ${Object.keys(HISTORICAL_HEROES).length}人）</div>
+               <div class="flex flex-wrap gap-1.5">${myHeroes.map(h => `<span class="inline-flex items-center gap-1 bg-white border border-amber-400 rounded-full px-2 py-0.5 text-[11px] font-black text-amber-950 shadow-sm" title="${h.desc}">${h.icon} ${h.name}<span class="text-[9px] text-amber-700">(${h.stationName.replace(/駅$/, '')})</span></span>`).join('')}</div>
+             </div>`
+          : `<div class="w-full mb-1.5 text-[10px] font-bold text-amber-900/70">⚔️ 歴史ヒーロー：まだ0人（名古屋・大阪・高知・京都など全国13駅を独占すると仲間に！）</div>`;
         if (p.cards.length === 0) {
-          cardsBox.innerHTML = '<span class="text-xs font-bold text-slate-500">カードを持っていません</span>';
+          cardsBox.innerHTML = heroBannerHtml + '<span class="text-xs font-bold text-slate-500">カードを持っていません</span>';
         } else {
-          cardsBox.innerHTML = p.cards.map(ck => {
+          cardsBox.innerHTML = heroBannerHtml + p.cards.map(ck => {
             const c = CARDS[ck];
             return c ? `<span class="inline-flex items-center gap-1 ${c.color} text-white text-[11px] font-black px-2 py-0.5 rounded-lg shadow-sm">${c.name}</span>` : '';
           }).join('');
@@ -6740,6 +6747,152 @@
       startTurn();
     }
 
+    // =========================================================
+    // 歴史ヒーロー（全国13偉人・対象駅の独占で仲間になり毎ターンお助け！）
+    // =========================================================
+    const HISTORICAL_HEROES = {
+      sapporo:   { id: 'clark',     name: 'クラーク博士', icon: '👉', short: 'クラーク', era: '明治時代', trivia: '北海道大学の生みの親。「少年よ、大志を抱け！」で有名。', desc: '応援金＋1,400万円＆カード1枚進呈' },
+      sendai:    { id: 'masamune',  name: '伊達政宗',     icon: '🌙', short: '政宗',     era: '戦国〜江戸', trivia: '仙台藩の初代藩主。「独眼竜」と呼ばれ三日月のかぶとがトレードマーク。', desc: '急行・特急カードを進呈（満タン時は＋1,400万円）' },
+      kamakura:  { id: 'yoritomo',  name: '源頼朝',       icon: '⛩️', short: '頼朝',     era: '鎌倉時代', trivia: '1192年ごろに鎌倉幕府を開いた初代征夷大将軍。', desc: '所持物件数×250万円の年貢ボーナス' },
+      niigata:   { id: 'kenshin',   name: '上杉謙信',     icon: '❄️', short: '謙信',     era: '戦国時代', trivia: '越後（新潟）の名将。敵の武田信玄に塩を送った義理堅さで有名。', desc: '＋1,600万円＆空きがあれば急行カード進呈' },
+      kanazawa:  { id: 'toshiie',   name: '前田利家',     icon: '✨', short: '利家',     era: '戦国〜江戸', trivia: '加賀百万石（石川県）の礎を築いた大名。金箔文化が栄えた。', desc: '加賀百万石の金箔ボーナス（＋1,800万円〜）' },
+      kofu:      { id: 'shingen',   name: '武田信玄',     icon: '🔥', short: '信玄',     era: '戦国時代', trivia: '甲斐（山梨）の名将。「風林火山」の旗印で戦った。', desc: 'ライバル1人を次ターン1マス制限（牛歩）にする' },
+      nagoya:    { id: 'nobunaga',  name: '織田信長',     icon: '⚔️', short: '信長',     era: '戦国時代', trivia: '尾張（愛知）出身。天下統一をめざし楽市楽座などの改革を行った。', desc: 'ライバルのカードを1枚ぶった斬る（なければ＋1,500万円）' },
+      okazaki:   { id: 'ieyasu',    name: '徳川家康',     icon: '🛡️', short: '家康',     era: '江戸時代', trivia: '三河・岡崎生まれ。江戸幕府を開き約260年の平和を築いた。', desc: '堅実な貯蓄ボーナス（＋1,200万円〜）' },
+      kyoto:     { id: 'murasaki',  name: '紫式部',       icon: '📜', short: '紫式部',   era: '平安時代', trivia: '世界最古の長編小説といわれる『源氏物語』を書いた歌人。', desc: '平安の雅ボーナス（＋1,500万円）' },
+      osaka:     { id: 'hideyoshi', name: '豊臣秀吉',     icon: '🏯', short: '秀吉',     era: '安土桃山', trivia: '大阪城を築き、日本全国を統一した「太閤さん」。', desc: '太閤の黄金ボーナス（＋1,600万円〜・年数で増額）' },
+      nara:      { id: 'shotoku',   name: '聖徳太子',     icon: '🏛️', short: '聖徳太子', era: '飛鳥時代', trivia: '十七条の憲法を定め、法隆寺を建てた政治家。', desc: 'スペシャル／急行カードを授ける（満タン時は＋1,500万円）' },
+      kochi:     { id: 'ryoma',     name: '坂本龍馬',     icon: '🌊', short: '龍馬',     era: '幕末',     trivia: '土佐（高知）出身。薩長同盟を結び新しい日本の道を開いた。', desc: 'レア進行・ぶっとびカードを1枚進呈' },
+      kagoshima: { id: 'saigo',     name: '西郷隆盛',     icon: '🐕', short: '西郷どん', era: '幕末〜明治', trivia: '薩摩（鹿児島）の英雄。明治維新を導き「西郷どん」と親しまれる。', desc: '＋1,800万円（3位なら大逆転＋1,000万円追加！）' }
+    };
+
+    function getStationHero(stationId) {
+      return HISTORICAL_HEROES[stationId] || null;
+    }
+
+    function getPlayerHeroes(pIdx) {
+      const list = [];
+      PROPERTY_STATIONS.forEach(st => {
+        const h = HISTORICAL_HEROES[st.id];
+        if (h && getStationMonopolyOwner(st) === pIdx) {
+          list.push({ ...h, stationId: st.id, stationName: st.name });
+        }
+      });
+      return list;
+    }
+
+    function runHeroTurnAssist(p) {
+      const heroes = getPlayerHeroes(p.idx);
+      if (!heroes.length || Math.random() > 0.72) return null;
+      const hero = heroes[Math.floor(Math.random() * heroes.length)];
+      const ym = 1 + (GAME.year - 1) * 0.30;
+      let text = '';
+      let popup = '';
+
+      if (hero.id === 'nobunaga') {
+        const victims = GAME.players.filter(o => o.idx !== p.idx && o.cards.length > 0);
+        if (victims.length > 0) {
+          const v = victims[Math.floor(Math.random() * victims.length)];
+          const ci = Math.floor(Math.random() * v.cards.length);
+          const cutKey = v.cards.splice(ci, 1)[0];
+          Sound.minus();
+          popup = `⚔️ 信長が${v.name}の札を斬った！`;
+          text = `⚔️ 歴史ヒーロー「織田信長」加勢！${v.name}の「${CARDS[cutKey].name}」を一刀両断した！`;
+        } else {
+          const b = Math.round((1500 * ym) / 100) * 100;
+          p.money += b;
+          Sound.plus();
+          popup = `⚔️ 信長 ＋${formatYenShort(b)}`;
+          text = `⚔️ 歴史ヒーロー「織田信長」加勢！天下布武の軍資金 ${formatYen(b)} を授かった！`;
+        }
+      } else if (hero.id === 'shingen') {
+        const rivals = GAME.players.filter(o => o.idx !== p.idx);
+        const v = rivals[Math.floor(Math.random() * rivals.length)];
+        if (v && v.slowTurns <= 0) {
+          v.slowTurns = 1;
+          Sound.minus();
+          popup = `🔥 信玄が${v.name}を足止め！`;
+          text = `🔥 歴史ヒーロー「武田信玄」加勢！風林火山の計で ${v.name} を次ターン1マス制限にした！`;
+        } else {
+          const b = Math.round((1500 * ym) / 100) * 100;
+          p.money += b;
+          Sound.plus();
+          popup = `🔥 信玄 ＋${formatYenShort(b)}`;
+          text = `🔥 歴史ヒーロー「武田信玄」加勢！軍資金 ${formatYen(b)} を受け取った！`;
+        }
+      } else if (hero.id === 'ryoma' || hero.id === 'masamune' || hero.id === 'shotoku') {
+        const pools = {
+          ryoma: ['super', 'nozomi', 'warp', 'express'],
+          masamune: ['express', 'super', 'nozomi'],
+          shotoku: ['special', 'express', 'super']
+        };
+        const cPool = pools[hero.id];
+        if (p.cards.length < 6) {
+          const ck = cPool[Math.floor(Math.random() * cPool.length)];
+          p.cards.push(ck);
+          Sound.card();
+          popup = `${hero.icon} ${hero.short}から${CARDS[ck].name}！`;
+          text = `${hero.icon} 歴史ヒーロー「${hero.name}」加勢！「${CARDS[ck].name}」を授けてくれた！`;
+        } else {
+          const b = Math.round((1500 * ym) / 100) * 100;
+          p.money += b;
+          Sound.plus();
+          popup = `${hero.icon} ${hero.short} ＋${formatYenShort(b)}`;
+          text = `${hero.icon} 歴史ヒーロー「${hero.name}」加勢！臨時ボーナス ${formatYen(b)} を受け取った！`;
+        }
+      } else if (hero.id === 'clark') {
+        const b = Math.round((1400 * ym) / 100) * 100;
+        p.money += b;
+        let extra = '';
+        if (p.cards.length < 6) {
+          const ck = Math.random() < 0.5 ? 'express' : 'warp';
+          p.cards.push(ck);
+          extra = `＆「${CARDS[ck].name}」`;
+        }
+        Sound.plus();
+        popup = `👉 クラーク ＋${formatYenShort(b)}`;
+        text = `👉 歴史ヒーロー「クラーク博士」加勢！「少年よ、大志を抱け！」${formatYen(b)}${extra}を授かった！`;
+      } else if (hero.id === 'kenshin') {
+        const b = Math.round((1600 * ym) / 100) * 100;
+        p.money += b;
+        let extra = '';
+        if (p.cards.length < 6) {
+          p.cards.push('express');
+          extra = '＆「急行カード」';
+        }
+        Sound.plus();
+        popup = `❄️ 謙信 ＋${formatYenShort(b)}`;
+        text = `❄️ 歴史ヒーロー「上杉謙信」加勢！越後の龍の義理で ${formatYen(b)}${extra}を受け取った！`;
+      } else if (hero.id === 'yoritomo') {
+        let cnt = 0;
+        PROPERTY_STATIONS.forEach(st => st.properties.forEach(pr => { if (GAME.owners[pr.id] === p.idx) cnt++; }));
+        const b = Math.max(1000, Math.min(3500, cnt * 250));
+        p.money += b;
+        Sound.plus();
+        popup = `⛩️ 頼朝 ＋${formatYenShort(b)}`;
+        text = `⛩️ 歴史ヒーロー「源頼朝」加勢！鎌倉幕府の年貢ボーナス ${formatYen(b)} が入った！`;
+      } else if (hero.id === 'saigo') {
+        const rank = getPlayerRank(p.idx);
+        const b = Math.round(((rank === 3 ? 2800 : 1800) * ym) / 100) * 100;
+        p.money += b;
+        Sound.plus();
+        popup = `🐕 西郷どん ＋${formatYenShort(b)}`;
+        text = `🐕 歴史ヒーロー「西郷隆盛」加勢！敬天愛人の応援金 ${formatYen(b)} を受け取った！`;
+      } else {
+        // hideyoshi, toshiie, ieyasu, murasaki
+        const baseMap = { hideyoshi: 1700, toshiie: 1800, murasaki: 1500, ieyasu: 1200 };
+        const b = Math.round(((baseMap[hero.id] || 1500) * ym) / 100) * 100;
+        p.money += b;
+        Sound.plus();
+        popup = `${hero.icon} ${hero.short} ＋${formatYenShort(b)}`;
+        text = `${hero.icon} 歴史ヒーロー「${hero.name}」加勢！お助けボーナス ${formatYen(b)} を受け取った！`;
+      }
+
+      if (popup) showFloatPopup(popup, true);
+      updateHUD();
+      return text;
+    }
+
     function startTurn() {
       GAME.phase = 'IDLE';
       GAME.stepsLeft = 0;
@@ -6754,7 +6907,10 @@
       saveGameState();
       focusOnNode(p.nodeId, 'closeup', 360);
 
-      if (p.slowTurns > 0) {
+      const heroMsg = runHeroTurnAssist(p);
+      if (heroMsg) {
+        setMessage(`${heroMsg}（サイコロを振って「${dest.name}」へ進もう！）`, p.idx, `${p.idx + 1}P ${p.name}`);
+      } else if (p.slowTurns > 0) {
         setMessage(`${p.name}は牛歩カードの影響で、このターンは1マスしか進めません！`, p.idx, `${p.idx + 1}P ${p.name}`);
       } else {
         setMessage(`${p.name}の番です！サイコロを振って、目的地「${dest.name}」へ進みましょう！`, p.idx, `${p.idx + 1}P ${p.name}`);
@@ -8312,46 +8468,230 @@
       }
     }
 
+    // ぶっとびカード・ワープ駅用の放物線フライトアニメーション（飛んでいく軌跡＋地面の影＋着地エフェクト）
+    function animateRocketFlight(p, fromId, toId, onDone, opts = {}) {
+      let doneCalled = false;
+      let watchdogTimer = null;
+      let fxGroup = null;
+
+      const finishFlight = () => {
+        if (doneCalled) return;
+        doneCalled = true;
+        if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+        try {
+          if (fxGroup && fxGroup.parentNode) fxGroup.remove();
+          p.nodeId = toId;
+          renderPlayers();
+          focusOnNode(toId, 'idle', 240);
+          Sound.fanfare();
+        } catch (err) {
+          console.warn('finishFlight cleanup warning:', err);
+        } finally {
+          if (onDone) onDone();
+        }
+      };
+
+      const fromNode = nodeMap.get(fromId);
+      const toNode = nodeMap.get(toId);
+      if (!fromNode || !toNode) {
+        finishFlight();
+        return;
+      }
+
+      // 通常移動の _moveAnimToken と分離し、中断されてもフリーズしない独立トークンを使用
+      GAME._flightAnimToken = (GAME._flightAnimToken || 0) + 1;
+      const flightToken = GAME._flightAnimToken;
+      const trailColor = opts.trailColor || '#facc15';
+      const glowColor = opts.glowColor || '#fb923c';
+      const duration = spd(opts.durationMs || 1350, 620);
+
+      // タブ非表示やrAF停止でも絶対に固まらないセーフティ・ウォッチドッグ
+      watchdogTimer = setTimeout(() => finishFlight(), duration + 900);
+
+      let trainEl = document.getElementById(`player-train-${p.idx}`);
+      if (!trainEl) {
+        renderPlayers();
+        trainEl = document.getElementById(`player-train-${p.idx}`);
+      }
+      const playersLayer = document.getElementById('players-layer');
+      fxGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      fxGroup.setAttribute('id', 'flight-fx-layer');
+      fxGroup.setAttribute('pointer-events', 'none');
+
+      const trailPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      trailPath.setAttribute('fill', 'none');
+      trailPath.setAttribute('stroke', trailColor);
+      trailPath.setAttribute('stroke-width', '7');
+      trailPath.setAttribute('stroke-linecap', 'round');
+      trailPath.setAttribute('stroke-dasharray', '14 10');
+      trailPath.setAttribute('opacity', '0.92');
+
+      const shadowEl = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+      shadowEl.setAttribute('fill', '#0f172a');
+      shadowEl.setAttribute('opacity', '0.32');
+
+      const burstEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      burstEl.setAttribute('cx', fromNode.x);
+      burstEl.setAttribute('cy', fromNode.y);
+      burstEl.setAttribute('r', '10');
+      burstEl.setAttribute('fill', 'none');
+      burstEl.setAttribute('stroke', glowColor);
+      burstEl.setAttribute('stroke-width', '5');
+
+      fxGroup.appendChild(shadowEl);
+      fxGroup.appendChild(trailPath);
+      fxGroup.appendChild(burstEl);
+      if (playersLayer) {
+        if (trainEl && trainEl.parentNode === playersLayer) {
+          playersLayer.insertBefore(fxGroup, trainEl);
+          playersLayer.appendChild(trainEl);
+        } else {
+          playersLayer.appendChild(fxGroup);
+        }
+      }
+
+      const dist = Math.hypot(toNode.x - fromNode.x, toNode.y - fromNode.y);
+      const arcHeight = Math.min(340, Math.max(130, dist * 0.28));
+      const baseScale = getCameraScaleForMode('idle');
+      const midZoomFactor = dist > 500 ? 0.62 : 0.78;
+      const startTime = performance.now();
+      const trailPts = [];
+
+      try { Sound.diceThrow(); } catch (_) {}
+
+      const tick = (now) => {
+        if (doneCalled) return;
+        if (GAME._flightAnimToken !== flightToken) {
+          finishFlight();
+          return;
+        }
+        try {
+          const rawT = Math.max(0, Math.min(1, (now - startTime) / duration));
+          const t = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+          const gx = fromNode.x + (toNode.x - fromNode.x) * t;
+          const gy = fromNode.y + (toNode.y - fromNode.y) * t;
+          const lift = Math.sin(t * Math.PI) * arcHeight;
+          const fx = gx;
+          const fy = gy - lift;
+
+          const burstR = 12 + Math.min(1, rawT * 3.2) * 58;
+          burstEl.setAttribute('r', burstR.toFixed(1));
+          burstEl.setAttribute('opacity', Math.max(0, 1 - rawT * 3.2).toFixed(2));
+
+          const shadowScale = 1 - Math.sin(t * Math.PI) * 0.55;
+          shadowEl.setAttribute('cx', gx.toFixed(1));
+          shadowEl.setAttribute('cy', (gy + 6).toFixed(1));
+          shadowEl.setAttribute('rx', (22 * shadowScale).toFixed(1));
+          shadowEl.setAttribute('ry', (9 * shadowScale).toFixed(1));
+          shadowEl.setAttribute('opacity', (0.34 * shadowScale).toFixed(2));
+
+          if (trailPts.length === 0 || Math.hypot(fx - trailPts[trailPts.length - 1][0], fy - trailPts[trailPts.length - 1][1]) > 14) {
+            trailPts.push([fx, fy]);
+            if (trailPts.length > 26) trailPts.shift();
+            trailPath.setAttribute('d', 'M ' + trailPts.map(pt => `${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' L '));
+          }
+
+          const flightScale = 0.88 + Math.sin(t * Math.PI) * 0.78;
+          const dx = toNode.x - fromNode.x;
+          const tilt = (dx >= 0 ? -1 : 1) * Math.cos(t * Math.PI) * 18;
+          if (trainEl) {
+            trainEl.setAttribute('transform', `translate(${fx.toFixed(1)}, ${(fy - 9).toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${flightScale.toFixed(2)})`);
+          }
+
+          if (!GAME.mapMode) {
+            GAME.cam.x = gx;
+            GAME.cam.y = gy - lift * 0.35;
+            GAME.cam.scale = baseScale * (1 - Math.sin(t * Math.PI) * (1 - midZoomFactor));
+            applyCamera(false);
+          }
+
+          if (rawT < 1) {
+            requestAnimationFrame(tick);
+          } else {
+            finishFlight();
+            // 着地後に独立したインパクトリングを再生（renderPlayers後も消えない）
+            const pLayer = document.getElementById('players-layer');
+            if (pLayer) {
+              const landRing = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+              landRing.setAttribute('cx', toNode.x);
+              landRing.setAttribute('cy', toNode.y);
+              landRing.setAttribute('r', '10');
+              landRing.setAttribute('fill', 'none');
+              landRing.setAttribute('stroke', trailColor);
+              landRing.setAttribute('stroke-width', '6');
+              landRing.setAttribute('pointer-events', 'none');
+              pLayer.appendChild(landRing);
+              const landStart = performance.now();
+              const landTick = (ln) => {
+                const lt = Math.max(0, Math.min(1, (ln - landStart) / 360));
+                landRing.setAttribute('r', (10 + lt * 64).toFixed(1));
+                landRing.setAttribute('opacity', (1 - lt).toFixed(2));
+                if (lt < 1 && landRing.parentNode) requestAnimationFrame(landTick);
+                else if (landRing.parentNode) landRing.remove();
+              };
+              requestAnimationFrame(landTick);
+            }
+          }
+        } catch (err) {
+          console.warn('animateRocketFlight tick error:', err);
+          finishFlight();
+        }
+      };
+      requestAnimationFrame(tick);
+    }
+
     function openWarpModal(currentWarpId) {
+      if (GAME._warpInProgress) return;
       const p = GAME.players[GAME.turnIndex];
       const others = WARP_NODES.filter(w => w.id !== currentWarpId);
+      if (!others.length) { endTurn(); return; }
+      const curDist = getShortestDistance(currentWarpId, GAME.destinationId);
+
+      // 行き先指定は強すぎるため、全国7つのワープ駅へランダム転送する「ミステリーワープ」に調整
+      const executeMysteryWarp = () => {
+        if (GAME._warpInProgress) return;
+        GAME._warpInProgress = true;
+        const destWarp = others[Math.floor(Math.random() * others.length)];
+        const fromId = p.nodeId;
+        GAME.phase = 'MOVING';
+        setMessage(`🌀 ミステリーワープ発動！！どこへ飛ぶかはお楽しみ…！`, p.idx, `${p.idx + 1}P ${p.name}`);
+        animateRocketFlight(p, fromId, destWarp.id, () => {
+          const newDist = getShortestDistance(destWarp.id, GAME.destinationId);
+          updateHUD();
+          setMessage(`🌀 ワープ完了！「${destWarp.name}」へ到着！（目的地まであと${newDist}マス）`, p.idx, `${p.idx + 1}P ${p.name}`);
+          setTimeout(() => {
+            GAME._warpInProgress = false;
+            endTurn();
+          }, spd(1050, 480));
+        }, { trailColor: '#c084fc', glowColor: '#38bdf8', durationMs: 1150 });
+      };
 
       if (p.isCpu) {
-        others.sort((a, b) => getShortestDistance(a.id, GAME.destinationId) - getShortestDistance(b.id, GAME.destinationId));
-        const best = others[0];
-        p.nodeId = best.id;
-        Sound.fanfare();
-        renderPlayers();
-        focusOnNode(best.id, 'arrive', 420);
-        updateHUD();
-        setMessage(`${p.name}はワープ駅で「${best.name}」へワープしました！`, p.idx, `${p.idx + 1}P ${p.name}`);
-        setTimeout(() => endTurn(), 1400);
+        if (curDist > 13 && Math.random() < 0.72) {
+          executeMysteryWarp();
+        } else {
+          setMessage(`${p.name}は慎重にワープを見送りました！`, p.idx, `${p.idx + 1}P ${p.name}`);
+          setTimeout(() => endTurn(), spd(850, 420));
+        }
         return;
       }
 
       const list = document.getElementById('warp-list');
-      list.innerHTML = '';
-      others.forEach(w => {
-        const dist = getShortestDistance(w.id, GAME.destinationId);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn-3d w-full text-left bg-purple-50 hover:bg-purple-100 border-2 border-purple-400 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-sm';
-        btn.innerHTML = `
-          <span class="font-black text-xs sm:text-sm text-slate-900">${w.name}</span>
-          <span class="text-xs font-black text-red-600 bg-yellow-100 px-2.5 py-0.5 rounded-full border border-red-300 shrink-0">あと${dist}マス</span>
-        `;
-        btn.addEventListener('click', () => {
-          document.getElementById('modal-warp').classList.add('hidden');
-          p.nodeId = w.id;
-          Sound.fanfare();
-          renderPlayers();
-          focusOnNode(w.id, 'arrive', 420);
-          updateHUD();
-          setMessage(`ワープ駅で「${w.name}」へワープしました！`, p.idx, `${p.idx + 1}P ${p.name}`);
-          setTimeout(() => endTurn(), 1300);
-        });
-        list.appendChild(btn);
+      list.innerHTML = `
+        <div class="bg-purple-50 border-2 border-purple-300 rounded-2xl p-3.5 text-center mb-2">
+          <div class="text-xs font-black text-purple-800 mb-1">🎲 行き先はお楽しみ！全国7つのワープ駅のどこかへランダム転送！</div>
+          <div class="text-[11px] font-bold text-slate-600">※今の位置から目的地までは <span class="text-red-600 font-black">あと${curDist}マス</span>。近づくか遠ざかるかは運次第！</div>
+        </div>
+      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-3d w-full text-center bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 border-2 border-purple-200 rounded-2xl px-4 py-3.5 text-white font-black text-sm sm:text-base shadow-lg';
+      btn.innerHTML = '🌀 ランダムでどこかへワープする！';
+      btn.addEventListener('click', () => {
+        document.getElementById('modal-warp').classList.add('hidden');
+        executeMysteryWarp();
       });
+      list.appendChild(btn);
       document.getElementById('modal-warp').classList.remove('hidden');
     }
 
@@ -8541,7 +8881,13 @@
         updateHUD();
         if (bought.length > 0) {
           Sound.register();
-          setMessage(`${p.name}は${station.name}で「${bought.join('・')}」を購入しました！`, p.idx, `${p.idx + 1}P ${p.name}`);
+          const cpuHero = getStationMonopolyOwner(station) === p.idx ? getStationHero(station.id) : null;
+          if (cpuHero) {
+            Sound.fanfare();
+            setMessage(`${p.name}が${station.name}を独占！歴史ヒーロー「${cpuHero.name}」が仲間になった！`, p.idx, `${p.idx + 1}P ${p.name}`);
+          } else {
+            setMessage(`${p.name}は${station.name}で「${bought.join('・')}」を購入しました！`, p.idx, `${p.idx + 1}P ${p.name}`);
+          }
         } else {
           setMessage(`${p.name}は${station.name}に到着しましたが、物件は買いませんでした。`, p.idx, `${p.idx + 1}P ${p.name}`);
         }
@@ -8571,18 +8917,26 @@
 
       const monoBar = document.getElementById('prop-monopoly-bar');
       const monoOwner = getStationMonopolyOwner(station);
+      const stHero = getStationHero(station.id);
       if (monoBar) {
         if (monoOwner !== null) {
           monoBar.className = 'bg-gradient-to-r from-yellow-300 to-amber-400 border-2 border-red-600 rounded-xl px-3 py-1.5 text-xs font-black text-red-900 mb-3 shadow-sm';
-          monoBar.textContent = `👑 ${GAME.players[monoOwner].name} が独占中！（毎年の収益 2倍！）`;
+          monoBar.textContent = stHero
+            ? `👑 ${GAME.players[monoOwner].name} が独占中！（収益2倍）＋ ${stHero.icon} 歴史ヒーロー「${stHero.name}」仲間！`
+            : `👑 ${GAME.players[monoOwner].name} が独占中！（毎年の収益 2倍！）`;
         } else {
           const ownedByMe = station.properties.filter(pr => GAME.owners[pr.id] === p.idx).length;
           const ownedByOther = station.properties.some(pr => GAME.owners[pr.id] !== undefined && GAME.owners[pr.id] !== p.idx);
           const left = station.properties.length - ownedByMe;
-          monoBar.className = 'bg-amber-100 border-2 border-amber-400 rounded-xl px-3 py-1.5 text-xs font-black text-amber-950 mb-3';
-          monoBar.textContent = ownedByOther
-            ? '★ 駅の物件をぜんぶ買うと「独占」で毎年の収益が2倍になります！'
+          monoBar.className = stHero
+            ? 'bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-500 rounded-xl px-3 py-1.5 text-xs font-black text-amber-950 mb-3'
+            : 'bg-amber-100 border-2 border-amber-400 rounded-xl px-3 py-1.5 text-xs font-black text-amber-950 mb-3';
+          const baseText = ownedByOther
+            ? '★ 駅の物件をぜんぶ買うと「独占」で毎年の収益が2倍！'
             : `★ あと ${left} 件買うと「独占」達成！（毎年の収益が2倍！）`;
+          monoBar.textContent = stHero
+            ? `${baseText} さらに ${stHero.icon} 歴史ヒーロー「${stHero.name}」が仲間に！（${stHero.desc}）`
+            : baseText;
         }
       }
 
@@ -8639,22 +8993,39 @@
 
             if (getStationMonopolyOwner(station) === p.idx) {
               const doubledIncome = station.properties.reduce((s, pr) => s + Math.round(pr.price * pr.rate * 2), 0);
+              const hero = getStationHero(station.id);
               Sound.fanfare();
               launchConfetti(3200);
               setTimeout(() => launchConfetti(2000), 420);
-              setMessage(`すごい！${p.name}が「${station.name}」を独占しました！毎年の収益が2倍（${formatYen(doubledIncome)}）になります！`, p.idx, `${p.idx + 1}P ${p.name}`);
-              showDramaticEvent({
-                theme: 'monopoly',
-                badge: '✂️ 祝・全物件 独占達成！！',
-                title: `${station.name} 独占！！`,
-                quote: `「おめでとう、${p.name}！『${station.name}』の全${station.properties.length}物件を買い占めて華麗にテープカット！毎年の収益が2倍にパワーアップするよ！」`,
-                impact: `👑 年間収益 2倍（＋${formatYen(doubledIncome)}／年）！`,
-                detail: `独占物件：${station.properties.map(pr => pr.name).join('・')}`,
-                btnText: 'やったー！つぎへ ▶',
-                shake: false,
-                avatarIdx: p.idx,
-                avatarBadge: '👑'
-              });
+              if (hero) {
+                setMessage(`すごい！${p.name}が「${station.name}」を独占し、歴史ヒーロー「${hero.name}」が仲間になりました！`, p.idx, `${p.idx + 1}P ${p.name}`);
+                showDramaticEvent({
+                  theme: 'monopoly',
+                  badge: `${hero.icon} 独占＆歴史ヒーロー仲間入り！！`,
+                  title: `「${hero.name}」が仲間になった！！`,
+                  quote: `「${station.name}を独占するとは見事なり！${hero.era}の偉人『${hero.name}』が、これからの旅を力強くお助けするぞ！」`,
+                  impact: `👑 収益2倍 ＋ ${hero.icon} ${hero.desc}`,
+                  detail: `📚 豆知識：${hero.trivia}`,
+                  btnText: '心強い！つぎへ ▶',
+                  shake: false,
+                  avatarIdx: p.idx,
+                  avatarBadge: hero.icon
+                });
+              } else {
+                setMessage(`すごい！${p.name}が「${station.name}」を独占しました！毎年の収益が2倍（${formatYen(doubledIncome)}）になります！`, p.idx, `${p.idx + 1}P ${p.name}`);
+                showDramaticEvent({
+                  theme: 'monopoly',
+                  badge: '✂️ 祝・全物件 独占達成！！',
+                  title: `${station.name} 独占！！`,
+                  quote: `「おめでとう、${p.name}！『${station.name}』の全${station.properties.length}物件を買い占めて華麗にテープカット！毎年の収益が2倍にパワーアップするよ！」`,
+                  impact: `👑 年間収益 2倍（＋${formatYen(doubledIncome)}／年）！`,
+                  detail: `独占物件：${station.properties.map(pr => pr.name).join('・')}`,
+                  btnText: 'やったー！つぎへ ▶',
+                  shake: false,
+                  avatarIdx: p.idx,
+                  avatarBadge: '👑'
+                });
+              }
             }
               }
             });
@@ -8904,14 +9275,14 @@
       else if (cardKey === 'warp') {
         const candidates = PROPERTY_STATIONS.filter(s => s.id !== p.nodeId);
         const target = candidates[Math.floor(Math.random() * candidates.length)];
+        const fromId = p.nodeId;
         GAME.phase = 'MOVING';
         showVehicleCutin('rocket', 'ぶっとびカード 発射！！', '日本全国どこかへ大ワープ！！', () => {
-          p.nodeId = target.id;
-          Sound.fanfare();
-          renderPlayers();
-          focusOnNode(target.id, 'arrive', 420);
-          setMessage(`ぶっとびカードで「${target.name}」へワープしました！`, p.idx, `${p.idx + 1}P ${p.name}`);
-          setTimeout(() => handleLanding(), 950);
+          setMessage(`🚀 ぶっとび発射！！${p.name}が日本列島の上空へ飛び立った！！`, p.idx, `${p.idx + 1}P ${p.name}`);
+          animateRocketFlight(p, fromId, target.id, () => {
+            setMessage(`🚀 ぶっとびカードで「${target.name}」へ大着地しました！`, p.idx, `${p.idx + 1}P ${p.name}`);
+            setTimeout(() => handleLanding(), 750);
+          }, { trailColor: '#facc15', glowColor: '#f97316', durationMs: 1450 });
         });
       } else if (cardKey === 'nearDest') {
         const nearNodes = NODES.filter(n => {
@@ -8921,14 +9292,14 @@
         const target = nearNodes.length > 0
           ? nearNodes[Math.floor(Math.random() * nearNodes.length)]
           : nodeMap.get(GAME.destinationId);
+        const fromId = p.nodeId;
         GAME.phase = 'MOVING';
         showVehicleCutin('rocket', '目的地ちかくカード 発射！！', '目的地のすぐそばへひとっ飛び！！', () => {
-          p.nodeId = target.id;
-          Sound.fanfare();
-          renderPlayers();
-          focusOnNode(target.id, 'arrive', 420);
-          setMessage(`目的地ちかくカードで目的地のすぐそばへワープ！`, p.idx, `${p.idx + 1}P ${p.name}`);
-          setTimeout(() => handleLanding(), 950);
+          setMessage(`🚀 目的地ちかくカード発射！！一気に目的地エリアへ急接近！！`, p.idx, `${p.idx + 1}P ${p.name}`);
+          animateRocketFlight(p, fromId, target.id, () => {
+            setMessage(`🚀 目的地ちかくカードで目的地のすぐそばへ大着地！`, p.idx, `${p.idx + 1}P ${p.name}`);
+            setTimeout(() => handleLanding(), 750);
+          }, { trailColor: '#38bdf8', glowColor: '#f43f5e', durationMs: 1400 });
         });
       } else if (cardKey === 'summit') {
         GAME.players.forEach(other => { if (other.idx !== p.idx) other.nodeId = p.nodeId; });
@@ -9829,7 +10200,7 @@
             }
             Sound.alarm();
             showFloatPopup(`😈 物件${sellCount}件手放した！`, false);
-            renderMapBase();
+            renderStations();
             updateHUD();
             setMessage(`😈 キングボンビーの悪行！「${names.join('・')}」を勝手にタダで手放してしまった！！`, p.idx, `😈 キングボンビー`);
             evCfg = {
@@ -9907,7 +10278,7 @@
             p.money += half;
             Sound.minus();
             showFloatPopup(`👻 ${pick.pr.name}を半額売却！`, false);
-            renderMapBase();
+            renderStations();
             updateHUD();
             setMessage(`👻 貧乏神のイタズラ！「${pick.st.name}：${pick.pr.name}」を半額の ${formatYen(half)} で勝手に売ってしまった！`, p.idx, `貧乏神（${p.name}）`);
             evCfg = {
@@ -10007,105 +10378,401 @@
       GAME.phase = 'MOVING';
       const month = GAME.month;
       const ownedStations = PROPERTY_STATIONS.filter(st => st.properties.some(pr => GAME.owners[pr.id] !== undefined));
+      const ranked = [...GAME.players].sort((a, b) => getTotalAssets(b.idx) - getTotalAssets(a.idx));
+      if (!Array.isArray(GAME.recentNewsIds)) GAME.recentNewsIds = [];
 
-      // 7〜10月は台風上陸イベント候補あり
-      if ([7, 8, 9, 10].includes(month) && ownedStations.length > 0 && Math.random() < 0.45) {
-        const hitSummaries = [];
-        GAME.players.forEach(pl => {
-          const rank = getPlayerRank(pl.idx);
-          let cnt = 0;
-          PROPERTY_STATIONS.forEach(st => st.properties.forEach(pr => { if (GAME.owners[pr.id] === pl.idx) cnt++; }));
-          if (cnt > 0 && rank < 3) {
-            const cost = Math.min(1800, cnt * 250);
-            pl.money = Math.max(0, pl.money - cost);
-            hitSummaries.push(`${pl.name}−${formatYenShort(cost)}`);
-          }
-        });
-        Sound.minus();
+      const countProps = (pIdx) => {
+        let c = 0;
+        PROPERTY_STATIONS.forEach(st => st.properties.forEach(pr => { if (GAME.owners[pr.id] === pIdx) c++; }));
+        return c;
+      };
+
+      const finishNews = (id, opts, msgText, msgWho = 'conductor') => {
+        GAME.recentNewsIds.push(id);
+        if (GAME.recentNewsIds.length > 5) GAME.recentNewsIds.shift();
         updateHUD();
-        setMessage(`🌪️ ニュース速報！台風上陸で上位社長の物件に修繕費が発生しました！`, 'conductor', '臨時ニュース');
-        showDramaticEvent({
-          theme: 'news',
-          badge: '📺 緊急ニュース速報！',
-          title: '巨大台風が日本列島に上陸！',
-          quote: '「臨時ニュースをお伝えします！大型の台風が日本列島を直撃し、各地の物件に修繕費が発生しました！」',
-          impact: hitSummaries.length ? `🌪️ ${hitSummaries.join(' / ')}` : '🌪️ 今回は大きな被害なし！',
-          detail: hitSummaries.length ? '※3位の社長は防災助成で修繕費が免除されました' : '各社の物件は無事でした！',
-          btnText: 'つぎへ ▶',
-          shake: hitSummaries.length > 0
-        }, () => { if (onDone) onDone(); });
-        return;
+        setMessage(msgText, msgWho, '臨時ニュース');
+        showDramaticEvent(Object.assign({ theme: 'news', btnText: 'つぎへ ▶', shake: false }, opts), () => {
+          if (onDone) onDone();
+        });
+      };
+
+      const pool = [];
+
+      // 1. ご当地名産ブーム（物件オーナー特別配当）
+      if (ownedStations.length > 0) {
+        pool.push({ id: 'local_boom', weight: 14, run: () => {
+          const st = ownedStations[Math.floor(Math.random() * ownedStations.length)];
+          const winners = [];
+          GAME.players.forEach(pl => {
+            let bonus = 0;
+            st.properties.forEach(pr => { if (GAME.owners[pr.id] === pl.idx) bonus += Math.round((pr.price * 0.30) / 100) * 100; });
+            if (bonus > 0) { pl.money += bonus; winners.push(`${pl.name}＋${formatYenShort(bonus)}`); }
+          });
+          Sound.fanfare(); launchConfetti(2200);
+          finishNews('local_boom', {
+            badge: '📺 ご当地ニュース速報！',
+            title: `「${st.name}」の名産品が全国で大ブーム！！`,
+            quote: `「ニュース速報です！テレビ特集をきっかけに『${st.name}』の名産品が全国で大流行！オーナー社長に特別配当が入りました！」`,
+            impact: `💰 ${winners.join(' / ')}`,
+            detail: `${st.name}の物件オーナーへ30%の特別配当が支給されました！`,
+            btnText: 'やったね！つぎへ ▶'
+          }, `🎉 ご当地ニュース！「${st.name}」の名産品が大ブーム！`);
+        }});
       }
 
-      // 誰かが持っている物件駅のご当地名産ブーム（臨時収入！）
-      if (ownedStations.length > 0 && Math.random() < 0.65) {
-        const st = ownedStations[Math.floor(Math.random() * ownedStations.length)];
-        const bonusByP = [0, 0, 0];
-        st.properties.forEach(pr => {
-          const o = GAME.owners[pr.id];
-          if (o !== undefined) bonusByP[o] += Math.round((pr.price * 0.30) / 100) * 100;
-        });
-        const winners = [];
+      // 2. インバウンド観光客が急増！
+      if (ownedStations.length > 0) {
+        pool.push({ id: 'inbound_surge', weight: 12, run: () => {
+          const summaries = [];
+          GAME.players.forEach(pl => {
+            const c = countProps(pl.idx);
+            const bonus = c > 0 ? Math.min(3500, 600 + c * 350) : 500;
+            pl.money += bonus;
+            summaries.push(`${pl.name}＋${formatYenShort(bonus)}`);
+          });
+          Sound.fanfare(); launchConfetti(1800);
+          finishNews('inbound_surge', {
+            badge: '📺 経済ニュース速報！',
+            title: '外国人観光客が過去最高を更新！！',
+            quote: '「日本各地に海外からの旅行客が殺到！ホテルや名産店が大繁盛し、全社に臨時ボーナスが入りました！」',
+            impact: `✈️ ${summaries.join(' / ')}`,
+            detail: '所持物件が多い社長ほどインバウンド特需が大きくなります！'
+          }, '✈️ 臨時ニュース！インバウンド観光客急増で全社に臨時ボーナス！');
+        }});
+      }
+
+      // 3. 全国B級グルメグランプリ！
+      pool.push({ id: 'b_gourmet', weight: 12, run: () => {
+        const winner = GAME.players[Math.floor(Math.random() * GAME.players.length)];
+        const prize = 2500;
+        winner.money += prize;
+        Sound.fanfare(); launchConfetti(1900);
+        finishNews('b_gourmet', {
+          badge: '📺 グルメニュース速報！',
+          title: '全国B級グルメグランプリ開幕！！',
+          quote: `「日本一うまいご当地グルメを決める大会で、${winner.name} 応援メニューが見事グランプリに輝きました！」`,
+          impact: `🍜 ${winner.name} に賞金 ＋2,500万円！`,
+          detail: '全国からお客さんが行列を作り、大盛況となりました！',
+          avatarIdx: winner.idx, avatarBadge: '🏆'
+        }, `🍜 臨時ニュース！B級グルメグランプリで ${winner.name} が優勝＋2,500万円！`, winner.idx);
+      }});
+
+      // 4. 新型新幹線デビュー！（全員に急行/特急カード！）
+      pool.push({ id: 'new_shinkansen', weight: 12, run: () => {
+        const given = [];
         GAME.players.forEach(pl => {
-          if (bonusByP[pl.idx] > 0) {
-            pl.money += bonusByP[pl.idx];
-            winners.push(`${pl.name}＋${formatYenShort(bonusByP[pl.idx])}`);
+          if (pl.cards.length < 6) {
+            const cKey = Math.random() < 0.55 ? 'express' : 'super';
+            pl.cards.push(cKey);
+            given.push(`${pl.name}:${CARDS[cKey].name}`);
+          } else {
+            pl.money += 1000;
+            given.push(`${pl.name}:＋1,000万円`);
           }
+        });
+        Sound.fanfare(); launchConfetti(2000);
+        finishNews('new_shinkansen', {
+          badge: '📺 鉄道ニュース速報！',
+          title: '新型新幹線が華々しくデビュー！！',
+          quote: '「ピカピカの新型新幹線が全国で運行スタート！開通記念として全社長にスピード系カードが贈られました！」',
+          impact: `🚄 ${given.join(' / ')}`,
+          detail: '※カードが満タンの社長には記念金1,000万円が贈られました'
+        }, '🚄 臨時ニュース！新型新幹線デビュー記念で全員にカード贈呈！');
+      }});
+
+      // 5. 全国大豊作ニュース！
+      pool.push({ id: 'bumper_harvest', weight: 11, run: () => {
+        const list = [];
+        GAME.players.forEach(pl => {
+          const b = 1000 + Math.min(2000, countProps(pl.idx) * 250);
+          pl.money += b;
+          list.push(`${pl.name}＋${formatYenShort(b)}`);
+        });
+        Sound.fanfare(); launchConfetti(1600);
+        finishNews('bumper_harvest', {
+          badge: '📺 農業ニュース速報！',
+          title: '今年の日本は記録的な大豊作！！',
+          quote: '「お米もフルーツも野菜も甘くて絶品！全国の農園・市場が大にぎわいとなり、全社に臨時収入が入りました！」',
+          impact: `🌾 ${list.join(' / ')}`,
+          detail: 'おいしい特産品が日本中に届きました！'
+        }, '🌾 臨時ニュース！全国大豊作で各社長に臨時収入！');
+      }});
+
+      // 6. 全国温泉ブーム到来！
+      pool.push({ id: 'onsen_boom', weight: 11, run: () => {
+        const list = [];
+        GAME.players.forEach(pl => {
+          const b = 1200;
+          pl.money += b;
+          list.push(`${pl.name}＋1,200万`);
         });
         Sound.fanfare();
-        launchConfetti(2200);
-        updateHUD();
-        setMessage(`🎉 ご当地ニュース！「${st.name}」の名産品が全国で大流行！オーナーに臨時収入が入りました！`, 'conductor', '臨時ニュース');
-        showDramaticEvent({
-          theme: 'news',
-          badge: '📺 ご当地ニュース速報！',
-          title: `「${st.name}」名産品が大ブーム！！`,
-          quote: `「ニュース速報です！テレビ特集をきっかけに『${st.name}』の名産品が全国で大流行！物件をお持ちの社長に臨時収入が入りました！」`,
-          impact: `💰 ${winners.join(' / ')}`,
-          detail: `${st.name}の物件オーナー全員へ30%の特別配当が支給されました！`,
-          btnText: 'やったね！つぎへ ▶',
-          shake: false
-        }, () => { if (onDone) onDone(); });
-        return;
+        finishNews('onsen_boom', {
+          badge: '📺 旅行ニュース速報！',
+          title: '空前の「全国温泉めぐりブーム」到来！！',
+          quote: '「草津・別府・箱根・城崎など全国の温泉地が満員御礼！観光列車も大好評で全員にボーナスが支給されました！」',
+          impact: `♨️ ${list.join(' / ')}`,
+          detail: '湯けむり効果で日本じゅうがぽかぽか好景気に！'
+        }, '♨️ 臨時ニュース！温泉ブーム到来で全員に＋1,200万円！');
+      }});
+
+      // 7. 謎のUFOを目撃！？（レアカード or 臨時ボーナス）
+      pool.push({ id: 'ufo_sighting', weight: 10, run: () => {
+        const lucky = GAME.players[Math.floor(Math.random() * GAME.players.length)];
+        const rarePool = ['nozomi', 'warp', 'special', 'super'];
+        const cKey = rarePool[Math.floor(Math.random() * rarePool.length)];
+        Sound.fanfare(); launchConfetti(1800);
+        let impact = '';
+        if (lucky.cards.length < 6) {
+          lucky.cards.push(cKey);
+          impact = `🛸 ${lucky.name} が「${CARDS[cKey].name}」を拾った！`;
+        } else {
+          lucky.money += 2500;
+          impact = `🛸 ${lucky.name} に宇宙からの贈り物 ＋2,500万円！`;
+        }
+        finishNews('ufo_sighting', {
+          badge: '📺 ミステリー速報！',
+          title: '日本上空で謎のUFOを目撃！？',
+          quote: `「空からピカッと光る円盤が現れ、${lucky.name} の目の前に不思議なカプセルを落としていきました！」`,
+          impact,
+          detail: '宇宙人もにっぽんでんてつを応援しているのかも…！？',
+          avatarIdx: lucky.idx, avatarBadge: '🛸'
+        }, `🛸 臨時ニュース！謎のUFOから ${lucky.name} に不思議な贈り物！`, lucky.idx);
+      }});
+
+      // 8. 地方創生グランプリ応援金（物件が一番少ない社長へ！）
+      pool.push({ id: 'local_grant', weight: 12, run: () => {
+        const byProps = [...GAME.players].sort((a, b) => countProps(a.idx) - countProps(b.idx) || getTotalAssets(a.idx) - getTotalAssets(b.idx));
+        const target = byProps[0];
+        target.money += 2000;
+        Sound.fanfare(); launchConfetti(1700);
+        finishNews('local_grant', {
+          badge: '📺 地域応援ニュース！',
+          title: '地方創生グランプリ応援補助金！！',
+          quote: `「これから物件をどんどん増やす ${target.name} に、国から地方創生の応援補助金が支給されました！」`,
+          impact: `📣 ${target.name} に ＋2,000万円！`,
+          detail: 'この資金で新しい物件駅を狙おう！',
+          avatarIdx: target.idx, avatarBadge: '📣'
+        }, `📣 臨時ニュース！${target.name} に地方創生応援金＋2,000万円！`, target.idx);
+      }});
+
+      // 9. ご当地ジャンボ宝くじ高額当選！
+      pool.push({ id: 'lottery_win', weight: 10, run: () => {
+        const lucky = Math.random() < 0.5 ? ranked[2] : GAME.players[Math.floor(Math.random() * GAME.players.length)];
+        lucky.money += 3000;
+        Sound.fanfare(); launchConfetti(2200);
+        finishNews('lottery_win', {
+          badge: '📺 びっくりニュース！',
+          title: 'ご当地ジャンボ宝くじ 高額当選！！',
+          quote: `「駅の売店でなんとなく買った宝くじが大当たり！${lucky.name} が見事3,000万円を引き当てました！」`,
+          impact: `🎰 ${lucky.name} に ＋3,000万円！！`,
+          detail: 'まさに一発逆転のラッキーチャンス！',
+          avatarIdx: lucky.idx, avatarBadge: '🎰'
+        }, `🎰 臨時ニュース！${lucky.name} が宝くじで3,000万円当選！`, lucky.idx);
+      }});
+
+      // 10. 鉄道マニアからの差し入れ（3位優遇）
+      pool.push({ id: 'rail_fan_gift', weight: 11, run: () => {
+        const lucky = Math.random() < 0.65 ? ranked[2] : ranked[Math.floor(Math.random() * 3)];
+        const giftPool = ['express', 'super', 'nozomi', 'warp', 'special'];
+        const giftKey = giftPool[Math.floor(Math.random() * giftPool.length)];
+        Sound.fanfare(); launchConfetti(1800);
+        let impact = '', detail = '';
+        if (lucky.cards.length < 6) {
+          lucky.cards.push(giftKey);
+          impact = `🎴 ${lucky.name} に ${CARDS[giftKey].name}！`;
+          detail = `${lucky.name}の手札：${lucky.cards.length}/6枚`;
+        } else {
+          lucky.money += 1800;
+          impact = `💰 ${lucky.name} に ＋1,800万円！`;
+          detail = 'カードが満タンだったため応援金を受け取りました！';
+        }
+        finishNews('rail_fan_gift', {
+          badge: '📺 にっぽん鉄道ニュース！',
+          title: '熱烈な鉄道ファンからの差し入れ！',
+          quote: `「うれしいニュースです！全国の鉄道ファンから ${lucky.name} へ特別なプレゼントが届きました！」`,
+          impact, detail,
+          avatarIdx: lucky.idx, avatarBadge: '🎁'
+        }, `🎁 臨時ニュース！鉄道ファンから ${lucky.name} にプレゼント！`, lucky.idx);
+      }});
+
+      // 11. 燃料・物価高騰ニュース（上位社長に軽微なコスト）
+      if (ownedStations.length > 0) {
+        pool.push({ id: 'price_hike', weight: 8, run: () => {
+          const hits = [];
+          GAME.players.forEach(pl => {
+            if (getPlayerRank(pl.idx) < 3) {
+              const cost = 800;
+              pl.money = Math.max(0, pl.money - cost);
+              hits.push(`${pl.name}−800万`);
+            }
+          });
+          Sound.minus();
+          finishNews('price_hike', {
+            badge: '📺 経済ニュース速報！',
+            title: '燃料・物価高騰で運行コスト上昇…',
+            quote: '「燃料費の値上がりにより、上位社長の鉄道運行コストが一時的に増えました…」',
+            impact: `📉 ${hits.join(' / ')}`,
+            detail: '※3位の社長は物価対策補助金で免除されました',
+            shake: true
+          }, '📉 臨時ニュース！物価高騰で上位社長に運行コストが発生…');
+        }});
       }
 
-      // 鉄道マニアの差し入れ or 観光キャンペーン当選（3位優遇）
-      const ranked = [...GAME.players].sort((a, b) => getTotalAssets(b.idx) - getTotalAssets(a.idx));
-      const lucky = Math.random() < 0.65 ? ranked[2] : ranked[Math.floor(Math.random() * 3)];
-      const giftPool = ['express', 'super', 'nozomi', 'warp', 'special'];
-      const giftKey = giftPool[Math.floor(Math.random() * giftPool.length)];
-      Sound.fanfare();
-      launchConfetti(1800);
-      let title = '', quote = '', impact = '', detail = '';
-      if (lucky.cards.length < 6) {
-        lucky.cards.push(giftKey);
-        title = '鉄道マニアからの差し入れ！';
-        quote = `「うれしいニュースです！熱烈な鉄道ファンから ${lucky.name} へ『${CARDS[giftKey].name}』が贈られました！」`;
-        impact = `🎴 ${lucky.name} に ${CARDS[giftKey].name}！`;
-        detail = `${lucky.name}の手札：${lucky.cards.length}/6枚`;
-        setMessage(`🎁 突発イベント！熱烈な鉄道ファンから ${lucky.name} に「${CARDS[giftKey].name}」が届きました！`, lucky.idx, '臨時ニュース');
-      } else {
-        const beforeM = lucky.money;
-        lucky.money += 1500;
-        title = 'ご当地観光キャンペーン当選！';
-        quote = `「うれしいニュースです！${lucky.name} が全国観光キャンペーンに見事当選し、臨時ボーナスを獲得しました！」`;
-        impact = `💰 ${lucky.name} に ＋1,500万円！`;
-        detail = `${lucky.name}の持ち金：${formatYen(beforeM)} → ${formatYen(lucky.money)}`;
-        setMessage(`🎁 突発イベント！${lucky.name} が観光キャンペーンで 1,500万円 を獲得！`, lucky.idx, '臨時ニュース');
+      // === 季節限定ニュース ===
+      // 12. 春（3〜5月）：桜前線が史上最速で開花！
+      if ([3, 4, 5].includes(month)) {
+        pool.push({ id: 'sakura_front', weight: 18, run: () => {
+          GAME.players.forEach(pl => { pl.money += 1000; });
+          Sound.fanfare(); launchConfetti(2000);
+          finishNews('sakura_front', {
+            badge: '🌸 春の季節ニュース！',
+            title: '桜前線が史上最速で満開に！！',
+            quote: '「日本各地の桜が一斉に満開！お花見列車が連日満員となり、全員に1,000万円の臨時ボーナスが入りました！」',
+            impact: '🌸 全員に ＋1,000万円！',
+            detail: '春の行楽シーズンで日本じゅうが笑顔に！'
+          }, '🌸 臨時ニュース！桜満開のお花見特需で全員＋1,000万円！');
+        }});
       }
-      updateHUD();
-      showDramaticEvent({
-        theme: 'news',
-        badge: '📺 にっぽん鉄道ニュース！',
-        title,
-        quote,
-        impact,
-        detail,
-        btnText: 'つぎへ ▶',
-        shake: false,
-        avatarIdx: lucky.idx,
-        avatarBadge: '🎁'
-      }, () => { if (onDone) onDone(); });
+
+      // 13. 夏（6〜8月）：全国花火大会スペシャル！
+      if ([6, 7, 8].includes(month)) {
+        pool.push({ id: 'summer_fireworks', weight: 18, run: () => {
+          GAME.players.forEach(pl => { pl.money += 1200; });
+          Sound.fanfare(); launchConfetti(2200);
+          finishNews('summer_fireworks', {
+            badge: '🎆 夏の季節ニュース！',
+            title: '全国花火大会スペシャルが大盛況！！',
+            quote: '「夜空を彩る大輪の花火に大歓声！臨時列車が大活躍し、全社長に1,200万円の特別ボーナスが入りました！」',
+            impact: '🎆 全員に ＋1,200万円！',
+            detail: '夏休みシーズンの鉄道旅行が大人気！'
+          }, '🎆 臨時ニュース！全国花火大会特需で全員＋1,200万円！');
+        }});
+      }
+
+      // 14. 8〜10月のみ・低確率＆連続発生なし：大型台風上陸
+      if ([8, 9, 10].includes(month) && ownedStations.length > 0) {
+        pool.push({ id: 'typhoon', weight: 9, run: () => {
+          const hitSummaries = [];
+          GAME.players.forEach(pl => {
+            const rank = getPlayerRank(pl.idx);
+            const cnt = countProps(pl.idx);
+            if (cnt > 0 && rank < 3) {
+              const cost = Math.min(1800, cnt * 250);
+              pl.money = Math.max(0, pl.money - cost);
+              hitSummaries.push(`${pl.name}−${formatYenShort(cost)}`);
+            }
+          });
+          Sound.minus();
+          finishNews('typhoon', {
+            badge: '📺 緊急ニュース速報！',
+            title: '大型台風が日本列島に上陸！',
+            quote: '「臨時ニュースをお伝えします！大型の台風が日本列島を通過し、一部の物件に修繕費が発生しました！」',
+            impact: hitSummaries.length ? `🌪️ ${hitSummaries.join(' / ')}` : '🌪️ 今回は大きな被害なし！',
+            detail: hitSummaries.length ? '※3位の社長は防災助成で修繕費が免除されました' : '各社の物件は無事でした！',
+            shake: hitSummaries.length > 0
+          }, '🌪️ ニュース速報！台風上陸で上位社長の物件に修繕費が発生しました！');
+        }});
+      }
+
+      // 15. 秋（9〜11月）：紅葉シーズン観光客殺到！
+      if ([9, 10, 11].includes(month)) {
+        pool.push({ id: 'autumn_leaves', weight: 18, run: () => {
+          const list = [];
+          GAME.players.forEach(pl => {
+            const b = 1000 + Math.min(1500, countProps(pl.idx) * 200);
+            pl.money += b;
+            list.push(`${pl.name}＋${formatYenShort(b)}`);
+          });
+          Sound.fanfare(); launchConfetti(1800);
+          finishNews('autumn_leaves', {
+            badge: '🍁 秋の季節ニュース！',
+            title: '紅葉シーズンで観光列車が満員御礼！！',
+            quote: '「京都や日光、東北の山々が真っ赤に染まり、秋の行楽客が殺到！全社に紅葉ボーナスが入りました！」',
+            impact: `🍁 ${list.join(' / ')}`,
+            detail: '秋の行楽ブームで各地の駅が大にぎわい！'
+          }, '🍁 臨時ニュース！紅葉シーズン特需で全社にボーナス！');
+        }});
+      }
+
+      // 16. 冬（12月）：サンタクロースのプレゼント！
+      if (month === 12) {
+        pool.push({ id: 'santa_present', weight: 28, run: () => {
+          const gifts = [];
+          const santaCards = ['express', 'super', 'warp', 'special'];
+          GAME.players.forEach(pl => {
+            if (pl.cards.length < 6) {
+              const ck = santaCards[Math.floor(Math.random() * santaCards.length)];
+              pl.cards.push(ck);
+              gifts.push(`${pl.name}:${CARDS[ck].name}`);
+            } else {
+              pl.money += 1500;
+              gifts.push(`${pl.name}:＋1,500万`);
+            }
+          });
+          Sound.fanfare(); launchConfetti(2200);
+          finishNews('santa_present', {
+            badge: '🎅 12月クリスマス速報！',
+            title: 'サンタクロースから全員にプレゼント！！',
+            quote: '「メリークリスマス！白いヒゲのサンタさんが各社長の列車へすてきなカードを届けてくれました！」',
+            impact: `🎁 ${gifts.join(' / ')}`,
+            detail: '※カードが満タンの社長にはクリスマスおこづかい1,500万円！'
+          }, '🎅 臨時ニュース！サンタクロースから全員にプレゼントが届きました！');
+        }});
+      }
+
+      // 17. 冬（1月）：お正月お年玉ニュース！
+      if (month === 1) {
+        pool.push({ id: 'newyear_otoshidama', weight: 28, run: () => {
+          ranked[2].money += 2500;
+          ranked[1].money += 1000;
+          ranked[0].money += 500;
+          Sound.fanfare(); launchConfetti(2200);
+          finishNews('newyear_otoshidama', {
+            badge: '🎍 新春ニュース速報！',
+            title: 'お正月・大逆転お年玉ボーナス！！',
+            quote: '「あけましておめでとうございます！新年を祝って全社長にお年玉が配られました（下位ほど大盛り）！」',
+            impact: `🎍 ${ranked[2].name}＋2,500万 / ${ranked[1].name}＋1,000万 / ${ranked[0].name}＋500万`,
+            detail: '今年こそ日本一の社長をめざそう！'
+          }, '🎍 臨時ニュース！新春お年玉ボーナスが全員に配られました！');
+        }});
+      }
+
+      // 18. 冬（12〜2月）：日本海側で記録的な大雪！
+      if ([12, 1, 2].includes(month) && ownedStations.length > 0) {
+        pool.push({ id: 'heavy_snow', weight: 9, run: () => {
+          const hits = [];
+          GAME.players.forEach(pl => {
+            if (getPlayerRank(pl.idx) < 3) {
+              const cost = 1000;
+              pl.money = Math.max(0, pl.money - cost);
+              hits.push(`${pl.name}−1,000万`);
+            }
+          });
+          Sound.minus();
+          finishNews('heavy_snow', {
+            badge: '❄️ 冬の緊急ニュース！',
+            title: '日本海側で記録的な大雪！！',
+            quote: '「大雪の影響で除雪作業が出動！上位社長に除雪・運行対策費が発生しました！」',
+            impact: `❄️ ${hits.join(' / ')}`,
+            detail: '※3位の社長は豪雪対策助成で免除されました',
+            shake: true
+          }, '❄️ 臨時ニュース！記録的大雪で除雪費が発生しました！');
+        }});
+      }
+
+      // 直近5回に出たニュースは除外して毎回フレッシュな展開に！
+      let candidates = pool.filter(ev => !GAME.recentNewsIds.includes(ev.id));
+      if (candidates.length === 0) candidates = pool;
+      const totalW = candidates.reduce((s, ev) => s + ev.weight, 0);
+      let r = Math.random() * totalW;
+      let picked = candidates[0];
+      for (const ev of candidates) {
+        r -= ev.weight;
+        if (r <= 0) { picked = ev; break; }
+      }
+      picked.run();
     }
 
     function endTurn() {
