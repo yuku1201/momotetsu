@@ -3298,7 +3298,7 @@
       'omiya-shinjuku', 'tsukuba-omiya', 'tsukuba-chiba', 'shinjuku-kamakura', 'shinjuku-yokohama',
       'utsunomiya-iwaki', 'yuzawa-karuizawa', 'nagaoka-nagano', 'karuizawa-kofu', 'hakone-kofu', 'shizuoka-matsumoto',
       'gifu-takayama', 'gifu-shirakawago', 'gifu-hamamatsu', 'fukui-gifu',
-      'kyoto-maizuru', 'kyoto-tsuruga', 'nara-otsu', 'nara-ise', 'okayama-tottori',
+      'kyoto-maizuru', 'kyoto-tsuruga', 'otsu-tsuruga', 'nara-otsu', 'nara-ise', 'okayama-tottori',
       'aso-miyazaki', 'aso-yufuin', 'kumamoto-miyazaki', 'kurume-beppu',
       'abashiri-obihiro', 'morioka-yamagata', 'sendai-iwaki'
     ]);
@@ -4625,21 +4625,94 @@
       cityParts.push(makePortCranes(1382, 1648, 0.76));
       cityParts.push(makePortCranes(442,  1536, 0.76));
 
-      // 古都の立体町家
-      ['kyoto', 'nara', 'kanazawa', 'kurashiki', 'kamakura', 'ise'].forEach((id, idx) => {
+      // 地方中核都市・県庁所在地のミニビル群＋郊外住宅（線路・マスは自動回避）
+      const regionalCityIds = [
+        'asahikawa', 'hakodate', 'obihiro', 'kushiro', 'otaru',
+        'aomori', 'morioka', 'akita', 'yamagata', 'fukushima', 'iwaki',
+        'mito', 'utsunomiya', 'maebashi', 'takasaki', 'tsukuba', 'maihama',
+        'toyama', 'kanazawa', 'fukui', 'tsuruga', 'nagano', 'matsumoto', 'kofu',
+        'shizuoka', 'hamamatsu', 'gifu', 'okazaki', 'tsu',
+        'otsu', 'hikone', 'suita', 'higashiosaka', 'himeji', 'wakayama',
+        'tottori', 'matsue', 'fukuyama', 'shimonoseki',
+        'takamatsu', 'tokushima', 'matsuyama', 'kochi',
+        'saga', 'nagasaki', 'oita', 'miyazaki', 'kurume'
+      ];
+      regionalCityIds.forEach((id, idx) => {
         const st = typeof nodeMap !== 'undefined' ? nodeMap.get(id) : null;
         if (!st) return;
         const bx = st.x / 1.55, by = st.y / 1.55;
-        cityParts.push(makeIsoMachiya(bx + (idx % 2 === 0 ? -20 : 18), by - 14, 0.84));
-        cityParts.push(makeIsoMachiya(bx + (idx % 2 === 0 ? 18 : -18), by + 12, 0.78));
+        const side = idx % 2 === 0 ? 1 : -1;
+        cityParts.push(makeIsoCityBlock(bx + side * 19, by - 13, 0.62, idx % 4));
+        const sx = bx - side * 20, sy = by + 13;
+        if (isBuildingSpotClear(sx, sy, 22, 16)) cityParts.push(makeIsoSuburb(sx, sy, 0.72));
+      });
+
+      // 古都・城下町・温泉街の立体町家（全国の名所タウンへ拡大）
+      ['kyoto', 'nara', 'kanazawa', 'kurashiki', 'kamakura', 'ise', 'takayama', 'hagi', 'onomichi', 'kakunodate', 'hiraizumi', 'aizuwakamatsu', 'kotohira', 'yufuin', 'kinosaki', 'nikko'].forEach((id, idx) => {
+        const st = typeof nodeMap !== 'undefined' ? nodeMap.get(id) : null;
+        if (!st) return;
+        const bx = st.x / 1.55, by = st.y / 1.55;
+        const x1 = bx + (idx % 2 === 0 ? -20 : 18), y1 = by - 14;
+        const x2 = bx + (idx % 2 === 0 ? 18 : -18), y2 = by + 13;
+        if (isBuildingSpotClear(x1, y1, 21, 15)) cityParts.push(makeIsoMachiya(x1, y1, 0.80));
+        if (isBuildingSpotClear(x2, y2, 21, 15)) cityParts.push(makeIsoMachiya(x2, y2, 0.74));
       });
 
       // 都市〜郊外の境目に立体住宅クラスタ
-      [[1798, 1456], [1906, 1422], [1928, 1478], [1166, 1546], [1072, 1654], [1442, 1574], [412, 1608]].forEach(([hx, hy]) => {
-        if (isClear(hx, hy, 2)) cityParts.push(makeIsoSuburb(hx, hy, 0.82));
+      [
+        [1798, 1456], [1906, 1422], [1928, 1478], [1166, 1546], [1072, 1654], [1442, 1574], [412, 1608],
+        [1950, 412], [1962, 1085], [1706, 1188], [1356, 1554], [1258, 1510], [875, 1622], [358, 1655]
+      ].forEach(([hx, hy]) => {
+        if (isBuildingSpotClear(hx, hy, 22, 16)) cityParts.push(makeIsoSuburb(hx, hy, 0.78));
       });
 
       const cityHtml = cityParts.join('');
+
+      // ⑥.5 季節の田んぼ・畑・花畑・茶畑・牧場ジオラマ（平野の寂しさを解消）
+      const paddyPalette = {
+        spring: ['#93c5fd', '#bae6fd', '#86efac', '#65a30d'], // 水張り田んぼ＆若苗
+        summer: ['#4ade80', '#22c55e', '#86efac', '#16a34a'], // 青々とした夏田
+        autumn: ['#facc15', '#eab308', '#fde047', '#ca8a04'], // 黄金の稲穂
+        winter: ['#e2e8f0', '#f1f5f9', '#cbd5e1', '#94a3b8']  // 雪原の田んぼ
+      }[season];
+      const makeRicePaddy = (cx, cy, rot = 0) => `
+        <g transform="translate(${cx},${cy}) rotate(${rot})" opacity="0.88">
+          <polygon points="-20,0 0,-10 20,0 0,10" fill="${paddyPalette[0]}" stroke="${paddyPalette[3]}" stroke-width="1"/>
+          <polygon points="-16,0 0,-7.5 16,0 0,7.5" fill="${paddyPalette[1]}" opacity="0.72"/>
+          <line x1="-10" y1="-5" x2="10" y2="5" stroke="${paddyPalette[3]}" stroke-width="0.9"/>
+          <line x1="-10" y1="5" x2="10" y2="-5" stroke="${paddyPalette[3]}" stroke-width="0.9"/>
+          <polygon points="-8,8 8,0 24,8 8,16" fill="${paddyPalette[2]}" stroke="${paddyPalette[3]}" stroke-width="0.9" opacity="0.9"/>
+        </g>
+      `;
+      const makeFlowerPatch = (cx, cy, c1, c2, c3) => `
+        <g transform="translate(${cx},${cy})" opacity="0.92">
+          <polygon points="-18,0 0,-8 18,0 0,8" fill="${c1}" stroke="#ffffff" stroke-width="0.6"/>
+          <polygon points="-12,3 4,-5 16,1 0,9" fill="${c2}" opacity="0.9"/>
+          <polygon points="-6,6 8,-1 14,2 0,9" fill="${c3}" opacity="0.9"/>
+        </g>
+      `;
+      const makeTeaTerrace = (cx, cy) => `
+        <g transform="translate(${cx},${cy})" opacity="0.9">
+          <ellipse cx="0" cy="2" rx="18" ry="8" fill="#15803d"/>
+          <path d="M-15,0 Q0,-6 15,0 M-13,3 Q0,-3 13,3 M-10,6 Q0,1 10,6" fill="none" stroke="#4ade80" stroke-width="2.1" stroke-linecap="round"/>
+        </g>
+      `;
+      const farmsParts = [];
+      const paddySpots = [
+        [1938, 396, -8], [2118, 434, 6], [1956, 1068, -6], [1768, 1025, 10], [1705, 1180, -12],
+        [1878, 1368, 4], [1942, 1412, -5], [1645, 1285, 8], [1372, 1558, -6], [1278, 1516, 5],
+        [1132, 1435, -8], [978, 1468, 6], [852, 1618, -4], [755, 1742, 8], [344, 1644, -6], [398, 1692, 5]
+      ];
+      paddySpots.forEach(([fx, fy, rot]) => {
+        if (isBuildingSpotClear(fx, fy, 20, 15)) farmsParts.push(makeRicePaddy(fx, fy, rot));
+      });
+      // 富良野ラベンダー花畑・阿蘇牧草・静岡/宇治の茶畑
+      if (isBuildingSpotClear(2042, 366, 18, 14)) farmsParts.push(makeFlowerPatch(2042, 366, '#a855f7', '#ec4899', '#facc15'));
+      if (isBuildingSpotClear(2148, 466, 18, 14)) farmsParts.push(makeFlowerPatch(2148, 466, '#86efac', '#fde047', '#4ade80'));
+      if (isBuildingSpotClear(1656, 1600, 18, 14)) farmsParts.push(makeTeaTerrace(1656, 1600));
+      if (isBuildingSpotClear(1204, 1546, 18, 14)) farmsParts.push(makeTeaTerrace(1204, 1546));
+      if (isBuildingSpotClear(394, 1838, 18, 14)) farmsParts.push(makeTeaTerrace(394, 1838));
+      const farmsHtml = farmsParts.join('');
 
       // ⑦ 季節の木々（都市コアを避け、郊外〜山間部で豊かな森に）
       const treePalettes = {
@@ -4685,7 +4758,16 @@
         [1195, 1685], [1135, 1725], [1185, 1770], [1120, 1815], [1160, 1795], [1045, 1525],
         [995, 1405], [915, 1385], [840, 1440], [765, 1420], [690, 1465], [615, 1490], [885, 1495],
         [935, 1660], [855, 1665], [765, 1665], [685, 1685], [745, 1745], [895, 1755], [625, 1775],
-        [455, 1630], [365, 1635], [445, 1720], [340, 1715], [405, 1790], [315, 1815], [375, 1885], [295, 1905]
+        [455, 1630], [365, 1635], [445, 1720], [340, 1715], [405, 1790], [315, 1815], [375, 1885], [295, 1905],
+        // 追加の全国グリーン・桜並木クラスタ（北陸・山陰・紀伊・四国・東北・北海道・九州の空白を充実）
+        [1955, 295], [2065, 255], [2230, 325], [2135, 395], [1985, 495], [1890, 520],
+        [1825, 785], [1925, 865], [1985, 970], [1835, 1035], [1945, 1110], [1820, 1165], [1915, 1245],
+        [1795, 1365], [1925, 1375], [1985, 1475], [1765, 1485], [1695, 1425], [1595, 1415],
+        [1495, 1485], [1425, 1465], [1355, 1485], [1315, 1365], [1235, 1415], [1145, 1395],
+        [1245, 1565], [1165, 1615], [1095, 1685], [1245, 1685], [1035, 1455], [955, 1435],
+        [875, 1415], [795, 1465], [715, 1415], [645, 1455], [565, 1515],
+        [915, 1625], [815, 1635], [715, 1655], [825, 1725], [675, 1735],
+        [495, 1675], [415, 1665], [315, 1675], [445, 1785], [345, 1775], [415, 1865], [325, 1865], [285, 2075]
       ];
 
       const treesParts = [];
@@ -4702,7 +4784,7 @@
           const coniferChance = (cy < 620 || (tx > 1480 && tx < 1740 && ty > 1280 && ty < 1520)) ? 0.62 : 0.34;
           const isConifer = rand() < coniferChance;
           let palIdx = Math.floor(rand() * 3);
-          if (season === 'spring' && rand() < 0.14) palIdx = 3;
+          if (season === 'spring' && rand() < 0.30) palIdx = 3;
           else if (season !== 'spring') palIdx = Math.floor(rand() * treePalettes.length);
           const [main, hi, dark] = treePalettes[palIdx];
 
@@ -4731,7 +4813,7 @@
         }
       });
 
-      layer.innerHTML = `<g clip-path="url(#japan-land-clip)">${rollingHills.join('')}${biomesParts.join('')}${urbanPadsHtml}${riversHtml}${mountainsHtml}${treesParts.join('')}${cityHtml}</g>`;
+      layer.innerHTML = `<g clip-path="url(#japan-land-clip)">${rollingHills.join('')}${biomesParts.join('')}${farmsHtml}${urbanPadsHtml}${riversHtml}${mountainsHtml}${treesParts.join('')}${cityHtml}</g>`;
       renderGeoFeaturesLayer();
     }
 
@@ -5011,11 +5093,246 @@
           <ellipse cx="0" cy="24" rx="36" ry="9.5" fill="#0f172a" opacity="0.24"/>
           <image href="${ASSET_CONFIG.landmarks.shuriCastle}" x="-42" y="-46" width="84" height="78" preserveAspectRatio="xMidYMid meet"/>
         </g>
+
+        <!-- ===== 本家桃鉄風 全国ご当地ミニイラスト＆名所ジオラマ ===== -->
+        <!-- 北海道・帯広十勝：赤いサイロ＆乳牛 -->
+        <g transform="translate(2148, 456) scale(0.86)">
+          <ellipse cx="0" cy="11" rx="20" ry="5" fill="#173815" opacity="0.2"/>
+          <rect x="-14" y="-6" width="14" height="14" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>
+          <polygon points="-16,-6 -7,-14 2,-6" fill="#991b1b" stroke="#450a0a" stroke-width="0.9"/>
+          <rect x="-10" y="-1" width="6" height="6" fill="#fef2f2"/>
+          <ellipse cx="9" cy="4" rx="7" ry="4.5" fill="#ffffff" stroke="#1e293b" stroke-width="1"/>
+          <circle cx="7" cy="3" r="1.8" fill="#1e293b"/><circle cx="11" cy="5" r="1.5" fill="#1e293b"/>
+          <circle cx="15" cy="1" r="2.8" fill="#ffffff" stroke="#1e293b" stroke-width="0.9"/>
+        </g>
+
+        <!-- 北海道・夕張：夕張メロン -->
+        <g transform="translate(2005, 422) scale(0.86)">
+          <ellipse cx="0" cy="9" rx="14" ry="4" fill="#173815" opacity="0.2"/>
+          <circle cx="-5" cy="2" r="6.5" fill="#84cc16" stroke="#365314" stroke-width="1"/>
+          <path d="M-8,-3 L-2,7 M-10,2 L0,2 M-2,-3 L-8,7" stroke="#d9f99d" stroke-width="0.7"/>
+          <circle cx="6" cy="3" r="5.8" fill="#65a30d" stroke="#365314" stroke-width="1"/>
+          <path d="M4,-2 L4,-7 M2,-6 Q4,-9 7,-6" fill="none" stroke="#365314" stroke-width="1.2"/>
+        </g>
+
+        <!-- 北海道・函館：星型の五稜郭 -->
+        <g transform="translate(1845, 592) scale(0.84)">
+          <polygon points="0,-16 4,-5 16,-5 6,3 10,15 0,7 -10,15 -6,3 -16,-5 -4,-5" fill="#38bdf8" stroke="#0369a1" stroke-width="1.2"/>
+          <polygon points="0,-11 3,-3 11,-3 4,2 7,10 0,5 -7,10 -4,2 -11,-3 -3,-3" fill="#4ade80" stroke="#15803d" stroke-width="0.9"/>
+        </g>
+
+        <!-- 北海道・知床：ヒグマ -->
+        <g transform="translate(2292, 356) scale(0.84)">
+          <ellipse cx="0" cy="10" rx="13" ry="4" fill="#0f172a" opacity="0.2"/>
+          <ellipse cx="0" cy="3" rx="9" ry="6.5" fill="#78350f" stroke="#451a03" stroke-width="1"/>
+          <circle cx="-6" cy="-4" r="5" fill="#78350f" stroke="#451a03" stroke-width="1"/>
+          <circle cx="-9" cy="-8" r="2" fill="#78350f" stroke="#451a03" stroke-width="0.8"/>
+          <circle cx="-3" cy="-8" r="2" fill="#78350f" stroke="#451a03" stroke-width="0.8"/>
+          <ellipse cx="-7" cy="-3" rx="2.4" ry="1.8" fill="#d97706"/>
+        </g>
+
+        <!-- 青森・弘前：真っ赤なりんご園 -->
+        <g transform="translate(1836, 756) scale(0.88)">
+          <ellipse cx="0" cy="9" rx="15" ry="4" fill="#173815" opacity="0.2"/>
+          <circle cx="-6" cy="2" r="5.5" fill="#ef4444" stroke="#991b1b" stroke-width="1"/>
+          <circle cx="5" cy="3" r="5.5" fill="#dc2626" stroke="#991b1b" stroke-width="1"/>
+          <circle cx="0" cy="-4" r="5.2" fill="#f87171" stroke="#991b1b" stroke-width="1"/>
+          <path d="M0,-9 L1,-13 M1,-11 Q5,-13 6,-9" fill="none" stroke="#15803d" stroke-width="1.4"/>
+        </g>
+
+        <!-- 山形：さくらんぼ -->
+        <g transform="translate(1796, 1068) scale(0.86)">
+          <path d="M-5,3 Q-2,-9 2,-12 Q6,-9 6,4" fill="none" stroke="#15803d" stroke-width="1.5"/>
+          <circle cx="-5" cy="5" r="4.8" fill="#e11d48" stroke="#881337" stroke-width="1"/>
+          <circle cx="6" cy="6" r="4.8" fill="#f43f5e" stroke="#881337" stroke-width="1"/>
+          <circle cx="-6.5" cy="3.5" r="1.4" fill="#ffe4e6"/>
+          <circle cx="4.5" cy="4.5" r="1.4" fill="#ffe4e6"/>
+        </g>
+
+        <!-- 栃木・宇都宮：いちご畑 -->
+        <g transform="translate(1874, 1344) scale(0.86)">
+          <ellipse cx="0" cy="9" rx="14" ry="4" fill="#173815" opacity="0.2"/>
+          <path d="M-8,-1 Q-8,8 -3,9 Q2,8 2,-1 Q-3,-4 -8,-1 Z" fill="#ef4444" stroke="#991b1b" stroke-width="0.9"/>
+          <path d="M1,0 Q1,9 6,10 Q11,9 11,0 Q6,-3 1,0 Z" fill="#dc2626" stroke="#991b1b" stroke-width="0.9"/>
+          <polygon points="-6,-2 -3,-6 0,-2" fill="#22c55e"/><polygon points="3,-1 6,-5 9,-1" fill="#22c55e"/>
+          <circle cx="-4" cy="3" r="0.8" fill="#fef08a"/><circle cx="6" cy="4" r="0.8" fill="#fef08a"/>
+        </g>
+
+        <!-- 東京スカイツリー（東京北東・浅草方面） -->
+        <g transform="translate(1904, 1468) scale(0.85)">
+          <ellipse cx="0" cy="18" rx="12" ry="3.5" fill="#0f172a" opacity="0.22"/>
+          <polygon points="-6,17 -2.2,-18 2.2,-18 6,17" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/>
+          <rect x="-5.5" y="-5" width="11" height="3.5" rx="1.2" fill="#38bdf8" stroke="#0369a1" stroke-width="0.8"/>
+          <rect x="-3.8" y="-17" width="7.6" height="2.8" rx="1" fill="#7dd3fc" stroke="#0369a1" stroke-width="0.8"/>
+          <line x1="0" y1="-18" x2="0" y2="-33" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="0" cy="-34" r="1.8" fill="#f43f5e"/>
+        </g>
+
+        <!-- 横浜・みなとみらい大観覧車 -->
+        <g transform="translate(1826, 1554) scale(0.85)">
+          <ellipse cx="0" cy="15" rx="14" ry="4" fill="#0f172a" opacity="0.2"/>
+          <path d="M-8,14 L0,-2 L8,14" fill="none" stroke="#475569" stroke-width="2"/>
+          <circle cx="0" cy="-3" r="12" fill="none" stroke="#f8fafc" stroke-width="2.2"/>
+          <circle cx="0" cy="-3" r="12" fill="none" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="3,3"/>
+          <circle cx="0" cy="-15" r="2.2" fill="#ef4444"/><circle cx="12" cy="-3" r="2.2" fill="#facc15"/>
+          <circle cx="0" cy="9" r="2.2" fill="#22c55e"/><circle cx="-12" cy="-3" r="2.2" fill="#ec4899"/>
+        </g>
+
+        <!-- 山梨・甲府：ぶどう棚 -->
+        <g transform="translate(1692, 1466) scale(0.86)">
+          <circle cx="-3" cy="-2" r="3.4" fill="#7e22ce" stroke="#4c1d95" stroke-width="0.8"/>
+          <circle cx="3" cy="-2" r="3.4" fill="#9333ea" stroke="#4c1d95" stroke-width="0.8"/>
+          <circle cx="0" cy="3" r="3.4" fill="#7e22ce" stroke="#4c1d95" stroke-width="0.8"/>
+          <circle cx="-3" cy="7" r="3.1" fill="#6b21a8" stroke="#4c1d95" stroke-width="0.8"/>
+          <circle cx="3" cy="7" r="3.1" fill="#9333ea" stroke="#4c1d95" stroke-width="0.8"/>
+          <path d="M0,-6 L0,-11 M0,-9 Q5,-12 7,-7" fill="none" stroke="#15803d" stroke-width="1.5"/>
+        </g>
+
+        <!-- 福井：恐竜のシルエット -->
+        <g transform="translate(1352, 1404) scale(0.88)">
+          <ellipse cx="0" cy="11" rx="15" ry="4" fill="#173815" opacity="0.22"/>
+          <path d="M-12,9 Q-6,4 -3,-4 Q-1,-12 5,-12 Q10,-12 10,-8 Q6,-7 4,-5 Q4,3 11,6 L14,9 L6,9 L5,12 L1,12 L1,8 L-4,8 L-5,12 L-9,12 Z" fill="#16a34a" stroke="#14532d" stroke-width="1"/>
+          <circle cx="6.5" cy="-10" r="1" fill="#fef08a"/>
+        </g>
+
+        <!-- 白川郷：合掌造りの家 -->
+        <g transform="translate(1418, 1442) scale(0.88)">
+          <ellipse cx="0" cy="10" rx="16" ry="4" fill="#173815" opacity="0.22"/>
+          <rect x="-10" y="1" width="20" height="8" fill="#fef3c7" stroke="#78350f" stroke-width="1"/>
+          <polygon points="-14,2 0,-15 14,2" fill="#92400e" stroke="#451a03" stroke-width="1.1"/>
+          <path d="M-9,-3 L9,-3 M-5,-8 L5,-8" stroke="#d97706" stroke-width="0.9"/>
+          <rect x="-3" y="3.5" width="6" height="5.5" fill="#78350f"/>
+        </g>
+
+        <!-- 奈良：かわいい鹿 -->
+        <g transform="translate(1248, 1622) scale(0.86)">
+          <ellipse cx="0" cy="10" rx="12" ry="3.5" fill="#173815" opacity="0.2"/>
+          <ellipse cx="-1" cy="2" rx="7.5" ry="4.5" fill="#d97706" stroke="#78350f" stroke-width="0.9"/>
+          <path d="M-6,5 L-6,11 M-2,5 L-2,11 M3,5 L3,11 M6,5 L6,11" stroke="#78350f" stroke-width="1.5"/>
+          <circle cx="6" cy="-5" r="3.6" fill="#d97706" stroke="#78350f" stroke-width="0.9"/>
+          <path d="M5,-8 L3,-13 M7,-8 L9,-13" stroke="#78350f" stroke-width="1.2"/>
+          <circle cx="-3" cy="1" r="1" fill="#fef3c7"/><circle cx="1" cy="2.5" r="1" fill="#fef3c7"/>
+        </g>
+
+        <!-- 和歌山・松山：みかんの木 -->
+        <g transform="translate(1098, 1785) scale(0.86)">
+          <circle cx="-5" cy="2" r="5" fill="#f97316" stroke="#9a3412" stroke-width="0.9"/>
+          <circle cx="5" cy="3" r="5" fill="#fb923c" stroke="#9a3412" stroke-width="0.9"/>
+          <circle cx="0" cy="-4" r="4.8" fill="#ea580c" stroke="#9a3412" stroke-width="0.9"/>
+          <ellipse cx="4" cy="-9" rx="3.5" ry="1.8" transform="rotate(-25 4 -9)" fill="#16a34a"/>
+        </g>
+        <g transform="translate(668, 1684) scale(0.84)">
+          <circle cx="-5" cy="2" r="5" fill="#f97316" stroke="#9a3412" stroke-width="0.9"/>
+          <circle cx="5" cy="3" r="5" fill="#fb923c" stroke="#9a3412" stroke-width="0.9"/>
+          <circle cx="0" cy="-4" r="4.8" fill="#ea580c" stroke="#9a3412" stroke-width="0.9"/>
+          <ellipse cx="4" cy="-9" rx="3.5" ry="1.8" transform="rotate(-25 4 -9)" fill="#16a34a"/>
+        </g>
+
+        <!-- 鳥取砂丘：砂山＆ラクダ -->
+        <g transform="translate(932, 1378) scale(0.86)">
+          <path d="M-20,9 Q-7,-4 4,4 Q12,-2 22,9 Z" fill="#fde68a" stroke="#d97706" stroke-width="1"/>
+          <path d="M-4,4 Q-1,-3 2,1 Q5,-3 8,4 L8,9 L6,9 L6,6 L-2,6 L-2,9 L-4,9 Z" fill="#b45309"/>
+        </g>
+
+        <!-- 岡山：白桃 -->
+        <g transform="translate(838, 1502) scale(0.86)">
+          <ellipse cx="0" cy="9" rx="12" ry="3.5" fill="#173815" opacity="0.2"/>
+          <path d="M0,-9 C-9,-8 -11,3 0,9 C11,3 9,-8 0,-9 Z" fill="#fbcfe8" stroke="#db2777" stroke-width="1.1"/>
+          <path d="M0,-9 Q-2,0 0,9" fill="none" stroke="#f472b6" stroke-width="1"/>
+          <ellipse cx="6" cy="-8" rx="4" ry="2" transform="rotate(-25 6 -8)" fill="#22c55e"/>
+        </g>
+
+        <!-- 鳴門のうずしお（海上） -->
+        <g transform="translate(946, 1692) scale(0.88)" data-sea-prop="1">
+          <path d="M0,0 C4,-4 9,1 6,6 C2,11 -8,8 -9,0 C-10,-9 2,-14 11,-8 C17,-3 16,8 8,13" fill="none" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M0,0 C2,-2 5,1 3,3 C1,6 -4,4 -5,0" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- 別府・草津・箱根：温泉マーク♨️ -->
+        <g transform="translate(476, 1682) scale(0.84)">
+          <ellipse cx="0" cy="8" rx="12" ry="4.5" fill="#bae6fd" stroke="#0284c7" stroke-width="1.2"/>
+          <path d="M-5,4 Q-7,-2 -4,-7 M0,5 Q-2,-2 1,-9 M5,4 Q3,-2 6,-7" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+        <g transform="translate(1708, 1338) scale(0.80)">
+          <ellipse cx="0" cy="8" rx="12" ry="4.5" fill="#bae6fd" stroke="#0284c7" stroke-width="1.2"/>
+          <path d="M-5,4 Q-7,-2 -4,-7 M0,5 Q-2,-2 1,-9 M5,4 Q3,-2 6,-7" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- 鹿児島沖（種子島）：宇宙ロケット -->
+        <g transform="translate(422, 1966) scale(0.86)" data-sea-prop="1">
+          <path d="M-4,6 L-4,-10 Q0,-18 4,-10 L4,6 Z" fill="#ffffff" stroke="#334155" stroke-width="1.1"/>
+          <polygon points="-4,2 -9,8 -4,8" fill="#ef4444"/><polygon points="4,2 9,8 4,8" fill="#ef4444"/>
+          <circle cx="0" cy="-5" r="2" fill="#38bdf8"/>
+          <path d="M-2.5,7 Q0,15 2.5,7" fill="#f59e0b" class="steam-puff-1"/>
+        </g>
+
+        <!-- 沖縄：ハイビスカス -->
+        <g transform="translate(342, 2074) scale(0.86)">
+          <circle cx="0" cy="-6" r="5" fill="#f43f5e"/><circle cx="6" cy="-1" r="5" fill="#fb7185"/>
+          <circle cx="4" cy="6" r="5" fill="#f43f5e"/><circle cx="-4" cy="6" r="5" fill="#fb7185"/>
+          <circle cx="-6" cy="-1" r="5" fill="#f43f5e"/><circle cx="0" cy="0" r="3" fill="#facc15"/>
+        </g>
+
+        <!-- ===== 海上の彩り（クジラ・ヨット・灯台・さざ波） ===== -->
+        <!-- 太平洋・日本海のクジラ -->
+        <g transform="translate(1540, 1785) scale(0.95)" data-sea-prop="1">
+          <path d="M-16,4 Q-12,-8 4,-6 Q14,-5 18,4 Q6,8 -16,4 Z" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.1"/>
+          <path d="M-15,4 L-23,-2 L-21,5 L-23,10 Z" fill="#1d4ed8"/>
+          <circle cx="9" cy="-1" r="1.4" fill="#ffffff"/>
+          <path d="M4,-7 Q2,-15 -3,-15 M4,-7 Q6,-15 11,-15" fill="none" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+        <g transform="translate(1220, 1180) scale(0.92)" data-sea-prop="1">
+          <path d="M-16,4 Q-12,-8 4,-6 Q14,-5 18,4 Q6,8 -16,4 Z" fill="#0369a1" stroke="#0c4a6e" stroke-width="1.1"/>
+          <path d="M-15,4 L-23,-2 L-21,5 L-23,10 Z" fill="#0369a1"/>
+          <circle cx="9" cy="-1" r="1.4" fill="#ffffff"/>
+          <path d="M4,-7 Q2,-15 -3,-15 M4,-7 Q6,-15 11,-15" fill="none" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- ヨット・帆船 -->
+        <g transform="translate(1840, 1680) scale(0.88)" data-sea-prop="1">
+          <polygon points="-12,4 12,4 8,9 -8,9" fill="#b45309" stroke="#78350f" stroke-width="1"/>
+          <polygon points="-1,3 -1,-13 10,3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+          <polygon points="-3,3 -3,-9 -10,3" fill="#fef08a" stroke="#eab308" stroke-width="0.8"/>
+        </g>
+        <g transform="translate(650, 1860) scale(0.88)" data-sea-prop="1">
+          <polygon points="-12,4 12,4 8,9 -8,9" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>
+          <polygon points="-1,3 -1,-13 10,3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+          <polygon points="-3,3 -3,-9 -10,3" fill="#bae6fd" stroke="#0284c7" stroke-width="0.8"/>
+        </g>
+        <g transform="translate(2160, 720) scale(0.88)" data-sea-prop="1">
+          <polygon points="-12,4 12,4 8,9 -8,9" fill="#0f766e" stroke="#134e4a" stroke-width="1"/>
+          <polygon points="-1,3 -1,-13 10,3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+        </g>
+
+        <!-- 岬の赤白灯台（根室・銚子・室戸） -->
+        <g transform="translate(2326, 404) scale(0.82)" data-sea-prop="1">
+          <polygon points="-4,10 -2,-10 2,-10 4,10" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+          <rect x="-3.2" y="-3" width="6.4" height="4" fill="#ef4444"/><rect x="-2.4" y="-12" width="4.8" height="3" fill="#facc15"/>
+        </g>
+        <g transform="translate(2036, 1502) scale(0.82)" data-sea-prop="1">
+          <polygon points="-4,10 -2,-10 2,-10 4,10" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+          <rect x="-3.2" y="-3" width="6.4" height="4" fill="#ef4444"/><rect x="-2.4" y="-12" width="4.8" height="3" fill="#facc15"/>
+        </g>
+
+        <!-- さざ波（海の広がり演出） -->
+        <g stroke="#e0f2fe" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.55" data-sea-prop="1">
+          <path d="M1660,1740 q10,-5 20,0 q10,5 20,0"/>
+          <path d="M1380,1830 q10,-5 20,0 q10,5 20,0"/>
+          <path d="M980,1920 q10,-5 20,0 q10,5 20,0"/>
+          <path d="M560,1360 q10,-5 20,0 q10,5 20,0"/>
+          <path d="M1080,1260 q10,-5 20,0 q10,5 20,0"/>
+          <path d="M1520,1040 q10,-5 20,0 q10,5 20,0"/>
+          <path d="M2140,1080 q10,-5 20,0 q10,5 20,0"/>
+          <path d="M2320,620 q10,-5 20,0 q10,5 20,0"/>
+          <path d="M170,1850 q10,-5 20,0 q10,5 20,0"/>
+          <path d="M460,2140 q10,-5 20,0 q10,5 20,0"/>
+        </g>
       `;
       // ランドマークが駅やマスと重ならないよう自動微調整（terrain座標×1.55 = NODES座標）
       if (typeof NODES !== 'undefined') {
         const minClear = 44;
         layer.querySelectorAll(':scope > g').forEach(g => {
+          if (g.getAttribute('data-sea-prop') === '1') return;
           const tf = g.getAttribute('transform') || '';
           const m = tf.match(/translate\(([-\d.]+),\s*([-\d.]+)\)(.*)/);
           if (!m) return;
@@ -5428,11 +5745,11 @@
       const w = vp ? vp.clientWidth : window.innerWidth;
       const isMobile = w < 640;
       // 本家桃鉄風の寄りカメラ：列車と周囲3〜5駅を大きく見やすく表示（遠景は「マップ」ボタンで確認）
+      // 通常待機・移動中・分岐選択の倍率を完全統一し、1マス移動ごとのズーム酔いを防止
+      const basePlayPx = isMobile ? 1.58 : 1.90;
       const targetPxPerUnit =
-        mode === 'move'    ? (isMobile ? 1.78 : 2.12) :
-        mode === 'arrive'  ? (isMobile ? 1.88 : 2.24) :
-        mode === 'closeup' ? (isMobile ? 1.66 : 1.98) :
-                             (isMobile ? 1.56 : 1.86);
+        mode === 'arrive'  ? (isMobile ? 1.66 : 2.00) :
+                             basePlayPx;
       return Math.min(14.5, Math.max(0.38, targetPxPerUnit / base));
     }
 
@@ -6974,7 +7291,7 @@
       if (title) title.textContent = moveEdu ? `「${label}」（${moveEdu.pref}・${moveEdu.yomi}）に止まりますか？` : `「${label}」に止まりますか？`;
       if (sub) sub.textContent = isDest ? '★ 目的地ピッタリ到着！！' : `目的地まであと${dGoal}マス（いいえで1マスもどる）`;
       if (box) box.classList.remove('hidden');
-      focusOnNode(p.nodeId, getCameraScaleForMode('move'), 260);
+      focusOnNode(p.nodeId, 'move', 200);
       setMessage(`「${label}」に到着！ここで止まりますか？（はい＝決定／いいえ＝1マスもどる）`, p.idx, `${p.idx + 1}P ${p.name}`);
       updateHUD();
     }
@@ -7051,9 +7368,9 @@
         trainEl.setAttribute('transform', `translate(${pos.x.toFixed(1)}, ${(pos.y - 9 + chugBob).toFixed(1)}) scale(0.88)`);
 
         if (!GAME.mapMode) {
-          GAME.cam.x = startCamX + (pos.x - startCamX) * Math.min(1, rawT * 1.15);
-          GAME.cam.y = startCamY + (pos.y - startCamY) * Math.min(1, rawT * 1.15);
-          GAME.cam.scale = startCamScale + (targetScale - startCamScale) * rawT;
+          GAME.cam.x = startCamX + (pos.x - startCamX) * easeT;
+          GAME.cam.y = startCamY + (pos.y - startCamY) * easeT;
+          GAME.cam.scale = startCamScale + (targetScale - startCamScale) * easeT;
           applyCamera(false);
         }
 
@@ -7134,7 +7451,7 @@
       GAME.phase = 'CHOOSE_DIR';
       GAME.awaitingFinalConfirm = false;
       renderJunctionArrows(p.nodeId, candidates);
-      focusOnNode(p.nodeId, getCameraScaleForMode('idle') * 0.94, 240);
+      focusOnNode(p.nodeId, 'move', 200);
       const canGoalHere = candidates.some(cid => canHitDestViaBranch(p.nodeId, cid, GAME.stepsLeft));
       const isStraightOne = candidates.length === 1;
       setMessage(
@@ -7648,9 +7965,9 @@
         trainEl.setAttribute('transform', `translate(${pos.x.toFixed(1)}, ${(pos.y - 9 + chugBob).toFixed(1)}) scale(0.88)`);
 
         if (!GAME.mapMode) {
-          GAME.cam.x = startCamX + (pos.x - startCamX) * Math.min(1, rawT * 1.15);
-          GAME.cam.y = startCamY + (pos.y - startCamY) * Math.min(1, rawT * 1.15);
-          GAME.cam.scale = startCamScale + (targetScale - startCamScale) * rawT;
+          GAME.cam.x = startCamX + (pos.x - startCamX) * easeT;
+          GAME.cam.y = startCamY + (pos.y - startCamY) * easeT;
+          GAME.cam.scale = startCamScale + (targetScale - startCamScale) * easeT;
           applyCamera(false);
         }
 
@@ -10331,7 +10648,7 @@
             const dot = arr.ux * vx + arr.uy * vy;
             if (dot > bestDot) { bestDot = dot; best = arr; }
           }
-          if (best && bestDot > 0.2) {
+          if (best && bestDot > 0.08) {
             Sound.select();
             stepInteractiveMove(best.nextId);
           }
