@@ -2041,27 +2041,26 @@
     </div>
   </div>
 
-  <!-- モーダル2：本家風 和紙・物件購入 -->
-  <div id="modal-property" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="momo-modal-card rounded-3xl max-w-xl w-full overflow-hidden max-h-[90vh] flex flex-col border-[3px] border-amber-700 shadow-2xl">
-      <div class="momo-blue-banner px-5 py-2.5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="prop-player-name" class="font-black text-sm sm:text-base text-yellow-200 truncate">ゆうき社長</span>
-          <span class="text-xs font-bold text-sky-200 hidden sm:inline">｜</span>
-          <h2 id="prop-station-name" class="font-momo-display text-lg sm:text-2xl text-white truncate">東京駅</h2>
+  <!-- モーダル2：本家風 和紙・物件購入（スマホでも駅名・物件名が一切切れない2段カード設計） -->
+  <div id="modal-property" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-3">
+    <div class="momo-modal-card rounded-3xl max-w-xl w-full overflow-hidden max-h-[92vh] flex flex-col border-[3px] border-amber-700 shadow-2xl">
+      <div class="momo-blue-banner px-3.5 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div id="prop-player-name" class="font-black text-[11px] sm:text-xs text-yellow-200 leading-none mb-0.5 truncate">ゆうき社長</div>
+          <h2 id="prop-station-name" class="font-momo-display text-xl sm:text-2xl text-white leading-tight truncate">東京駅</h2>
         </div>
-        <div class="flex items-baseline gap-2 shrink-0 bg-blue-950/55 border border-yellow-300/80 rounded-xl px-3 py-1">
-          <span class="text-[11px] font-black text-sky-200">持ち金</span>
-          <span id="prop-player-money" class="font-momo-display text-base sm:text-lg text-yellow-300">1億円</span>
+        <div class="shrink-0 bg-blue-950/60 border-2 border-yellow-300/85 rounded-2xl px-3 py-1 text-right">
+          <div class="text-[9px] sm:text-[10px] font-black text-sky-200 leading-none mb-0.5">持ち金</div>
+          <div id="prop-player-money" class="font-momo-display text-base sm:text-lg text-yellow-300 leading-tight whitespace-nowrap">1億円</div>
         </div>
       </div>
-      <div id="prop-edu-bar" class="bg-amber-100/95 border-b-2 border-amber-300 px-4 py-1.5 flex flex-wrap items-center gap-2 text-xs font-black text-amber-950"></div>
-      <div class="momo-washi-body p-4 sm:p-5 flex-1 flex flex-col min-h-0">
-        <div id="prop-monopoly-bar" class="bg-amber-100/90 border-2 border-amber-500 rounded-xl px-3 py-1.5 text-xs font-black text-amber-950 mb-3">
-          ★ 駅の物件をぜんぶ買うと「独占」になり毎年の収益が2倍！
+      <div id="prop-edu-bar" class="bg-amber-50 border-b-2 border-amber-200 px-3.5 sm:px-4 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-black text-amber-950"></div>
+      <div class="momo-washi-body p-3 sm:p-4 flex-1 flex flex-col min-h-0">
+        <div id="prop-monopoly-bar" class="bg-amber-100/95 border-2 border-amber-400 rounded-xl px-3 py-1.5 text-[11px] sm:text-xs font-black text-amber-950 mb-2.5 leading-snug">
+          ★ 全物件を買うと「独占」で毎年の収益が2倍！
         </div>
-        <div id="prop-list" class="space-y-2 overflow-y-auto custom-scroll flex-1 pr-1 mb-4"></div>
-        <button id="btn-close-property" type="button" class="btn-3d w-full bg-gradient-to-b from-sky-500 to-blue-700 border-2 border-white ring-2 ring-blue-900 text-white font-black text-base py-2.5 rounded-2xl text-outline-dark">
+        <div id="prop-list" class="space-y-2.5 overflow-y-auto custom-scroll flex-1 pr-0.5 mb-3"></div>
+        <button id="btn-close-property" type="button" class="btn-3d w-full bg-gradient-to-b from-sky-500 to-blue-700 border-2 border-white ring-2 ring-blue-900 text-white font-black text-sm sm:text-base py-2.5 rounded-2xl text-outline-dark shrink-0">
           買い物を終える <span class="text-xs opacity-90 hidden sm:inline">(Esc)</span>
         </button>
       </div>
@@ -2446,7 +2445,9 @@
       ctx: null,
       enabled: true,
       _buffers: {},
+      _htmlPool: {},
       _preloaded: false,
+      _unlocked: false,
       _lastBlipAt: 0,
       init() {
         try {
@@ -2454,10 +2455,27 @@
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (AudioCtx) this.ctx = new AudioCtx();
           }
-          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-          if (!this._preloaded && this.ctx && /^https?:/i.test(window.location.protocol)) {
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          if (!this._preloaded && /^https?:/i.test(window.location.protocol)) {
             this._preloaded = true;
             this.preloadExternal();
+          }
+        } catch (e) {}
+      },
+      unlock() {
+        this.init();
+        if (this._unlocked) return;
+        this._unlocked = true;
+        try {
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            const silent = this.ctx.createBuffer(1, 1, 22050);
+            const node = this.ctx.createBufferSource();
+            node.buffer = silent;
+            node.connect(this.ctx.destination);
+            node.start(0);
           }
         } catch (e) {}
       },
@@ -2465,33 +2483,64 @@
         Object.entries(SFX_FILES).forEach(([key, url]) => {
           if (this._buffers[key]) return;
           this._buffers[key] = 'loading';
-          fetch(url).then(res => {
+          const resolvedUrl = new URL(url, window.location.href).href;
+          fetch(resolvedUrl).then(res => {
             if (!res.ok) throw new Error('missing');
             return res.arrayBuffer();
-          }).then(buf => this.ctx.decodeAudioData(buf)).then(decoded => {
-            this._buffers[key] = decoded;
+          }).then(buf => {
+            // HTML5 Audio フォールバック用にも URL を保持（スマホで WebAudio デコード遅延・休止時でも確実に鳴らす）
+            this._htmlPool[key] = resolvedUrl;
+            if (!this.ctx) return null;
+            return this.ctx.decodeAudioData(buf.slice(0));
+          }).then(decoded => {
+            if (decoded) this._buffers[key] = decoded;
           }).catch(() => {
-            this._buffers[key] = 'missing';
+            if (!this._htmlPool[key]) this._buffers[key] = 'missing';
           });
         });
       },
-      playExternal(key, vol = 0.72) {
-        if (!this.enabled) return true;
-        this.init();
-        const buf = this._buffers[key];
-        if (!buf || buf === 'loading' || buf === 'missing' || !this.ctx) return false;
+      playHtmlAudio(key, vol = 0.78) {
+        const url = this._htmlPool[key];
+        if (!url) return false;
         try {
-          const srcNode = this.ctx.createBufferSource();
-          const gainNode = this.ctx.createGain();
-          srcNode.buffer = buf;
-          gainNode.gain.setValueAtTime(Math.max(0.05, Math.min(1, vol)), this.ctx.currentTime);
-          srcNode.connect(gainNode);
-          gainNode.connect(this.ctx.destination);
-          srcNode.start(0);
+          const a = new Audio(url);
+          a.volume = Math.max(0.05, Math.min(1, vol));
+          const p = a.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
           return true;
         } catch (e) {
           return false;
         }
+      },
+      playExternal(key, vol = 0.82) {
+        if (!this.enabled) return true;
+        this.init();
+        const buf = this._buffers[key];
+        if (buf && buf !== 'loading' && buf !== 'missing' && this.ctx) {
+          try {
+            const startNow = () => {
+              const srcNode = this.ctx.createBufferSource();
+              const gainNode = this.ctx.createGain();
+              srcNode.buffer = buf;
+              gainNode.gain.setValueAtTime(Math.max(0.05, Math.min(1, vol)), this.ctx.currentTime);
+              srcNode.connect(gainNode);
+              gainNode.connect(this.ctx.destination);
+              srcNode.start(0);
+            };
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume().then(startNow).catch(() => this.playHtmlAudio(key, vol));
+            } else {
+              startNow();
+            }
+            return true;
+          } catch (e) {
+            return this.playHtmlAudio(key, vol);
+          }
+        }
+        if (this._htmlPool[key]) {
+          return this.playHtmlAudio(key, vol);
+        }
+        return false;
       },
       tone(freq, dur, type = 'sine', vol = 0.14, delay = 0) {
         if (!this.enabled) return;
@@ -5470,27 +5519,179 @@
       const yearMult = 1 + (GAME.year - 1) * 0.45;
 
       let seasonMult = 1.0;
-      let seasonLabel = '';
+      const tags = [];
       if (isPlus) {
-        if (isSummer) { seasonMult = 1.5; seasonLabel = '☀️ 夏ボーナス 1.5倍！'; }
-        else if (isWinter) { seasonMult = 0.8; seasonLabel = '❄️ 冬は控えめ 0.8倍'; }
+        if (isSummer) { seasonMult = 1.5; tags.push('☀️ 夏ボーナス1.5倍'); }
+        else if (isWinter) { seasonMult = 0.75; tags.push('❄️ 冬は控えめ0.75倍'); }
       } else {
-        if (isWinter) { seasonMult = 1.6; seasonLabel = '❄️ 冬の大出費 1.6倍！'; }
-        else if (isSummer) { seasonMult = 0.8; seasonLabel = '☀️ 夏は軽傷 0.8倍'; }
+        if (isWinter) { seasonMult = 1.6; tags.push('❄️ 冬の大出費1.6倍'); }
+        else if (isSummer) { seasonMult = 0.75; tags.push('☀️ 夏は軽傷0.75倍'); }
       }
 
-      const baseSlots = isPlus
-        ? [500, 800, 1200, 1600, 2200]
-        : [400, 700, 1000, 1500, 2000];
-      const amounts = baseSlots.map(v => Math.max(100, Math.round((v * yearMult * seasonMult) / 100) * 100));
+      // エリア倍率（北海道・沖縄・九州・航路はハイリスク・ハイリターン！都会も高め）
+      let areaMult = 1.0;
+      const curNode = nodeMap.get(player.nodeId);
+      if (curNode) {
+        const isFerryStop = (adjMap.get(curNode.id) || []).some(nb => {
+          const k = EDGE_KINDS.get(`${curNode.id}-${nb}`) || EDGE_KINDS.get(`${nb}-${curNode.id}`);
+          return k === 'ferry';
+        });
+        if (isFerryStop) {
+          areaMult = 1.45;
+          tags.push('🚢 海上航路レート1.45倍');
+        } else if (curNode.y < 950 || curNode.y > 2950 || curNode.x < 780) {
+          areaMult = 1.35;
+          tags.push('🏝️ 遠征エリア1.35倍');
+        } else if ((curNode.x > 2650 && curNode.x < 3180 && curNode.y > 2100 && curNode.y < 2480) ||
+                   (curNode.x > 1580 && curNode.x < 1920 && curNode.y > 2280 && curNode.y < 2680)) {
+          areaMult = 1.2;
+          tags.push('🏙️ 大都市レート1.2倍');
+        }
+      }
 
-      const plusReasons = isSummer
-        ? ['夏の臨時観光列車が大盛況！', '夏祭りツアーの売上が絶好調！', '海水浴客で売店が大繁盛！', '避暑地リゾートの特別配当！']
-        : ['臨時観光ツアーが大盛況！', '駅弁フェアで臨時収入ゲット！', '沿線の特産品が飛ぶように売れた！', 'ご当地グッズが大ヒット！'];
-      const minusReasons = isWinter
-        ? ['大雪で線路の除雪費がかかった！', '吹雪で特急が運休し振替輸送費が発生…', '凍結点検で緊急メンテナンス費！', '温泉宿で贅沢しすぎた！']
-        : ['ご当地グルメを食べすぎた！', 'おみやげを買いすぎた！', '車両の点検費がかかった！', 'フェリーの特別室を使った！'];
-      const reason = (isPlus ? plusReasons : minusReasons)[Math.floor(Math.random() * 4)];
+
+      // ワクワクする大振れ幅：小当たり〜超ドカン大当たり（マイナスは軽傷〜大惨事！）
+      const baseSlots = isPlus
+        ? [300, 900, 2000, 4000, 7500]
+        : [200, 700, 1600, 3500, 6800];
+      const amounts = baseSlots.map(v => Math.max(100, Math.round((v * yearMult * seasonMult * areaMult) / 100) * 100));
+
+      // 最寄り物件駅＆地方を自動特定して「その土地ならではのイベント」を出す！
+      let nearestSt = null, nearestDist = Infinity;
+      if (curNode && typeof PROPERTY_STATIONS !== 'undefined') {
+        for (const st of PROPERTY_STATIONS) {
+          const d = Math.hypot(st.x - curNode.x, st.y - curNode.y);
+          if (d < nearestDist) { nearestDist = d; nearestSt = st; }
+        }
+      }
+      const nearEdu = nearestSt ? getStationEdu(nearestSt) : null;
+      const nearRegion = nearEdu ? nearEdu.region : '関東';
+      const nearPref = nearEdu ? nearEdu.pref : '';
+      const nearStName = nearestSt ? nearestSt.name.replace(/駅$/, '') : '';
+      const isFerryNow = curNode && (adjMap.get(curNode.id) || []).some(nb => {
+        const k = EDGE_KINDS.get(`${curNode.id}-${nb}`) || EDGE_KINDS.get(`${nb}-${curNode.id}`);
+        return k === 'ferry';
+      });
+      if (nearPref && !isFerryNow) {
+        tags.unshift(`📍 ${nearStName}・${nearPref}`);
+      } else if (isFerryNow) {
+        tags.unshift('🚢 海上フェリー航路');
+      }
+
+      const LOCAL_EVENTS = {
+        '北海道': {
+          plus: [
+            `🦀 ${nearStName}近くで毛ガニ＆ウニ祭りが大盛況！`,
+            `🥛 北海道の牧場ソフト＆チーズが飛ぶように売れた！`,
+            `🥔 じゃがいも＆とうもろこしの大豊作ボーナス！`,
+            `🚂 雄大な北の大地を行く観光列車が満席御礼！`
+          ],
+          minus: [
+            `🐻 ${nearStName}付近にヒグマ出没！安全点検費がかかった…`,
+            `❄️ 猛吹雪でラッセル車の除雪費が大発生！`,
+            `🍜 味噌ラーメン＆海鮮丼を食べすぎてお財布ピンチ！`
+          ]
+        },
+        '東北': {
+          plus: [
+            `🍎 ${nearPref}産のりんご＆サクランボ出荷が大ヒット！`,
+            `🏮 東北の夏祭り臨時列車が満員御礼で大儲け！`,
+            `🐂 名物牛タン＆ご当地駅弁が即完売！`
+          ],
+          minus: [
+            `⛄ 豪雪地帯の雪下ろし作業で思わぬ出費…`,
+            `♨️ ${nearStName}の秘湯めぐりで高級旅館に泊まりすぎた！`,
+            `👹 なまはげに驚いておみやげを落としてしまった…`
+          ]
+        },
+        '関東': {
+          plus: [
+            `🗼 ${nearStName}エリアの観光特急が連日満員御礼！`,
+            `🍓 関東のいちご＆ご当地スイーツフェアが大ヒット！`,
+            `🎢 首都圏レジャー＆下町めぐりツアーが絶好調！`
+          ],
+          minus: [
+            `🚃 通勤ラッシュ対応で臨時増結コストが発生…`,
+            `🛍️ ${nearStName}周辺でトレンドグッズを買いすぎた！`,
+            `🍜 ご当地グルメを食べ歩きしすぎて予算オーバー！`
+          ]
+        },
+        '中部': {
+          plus: [
+            `🗻 富士山＆アルプス絶景特急が大人気！`,
+            `🍵 ${nearPref}の名産・お茶＆フルーツが大豊作！`,
+            `🦀 日本海のズワイガニ＆東海モノづくり特別配当！`
+          ],
+          minus: [
+            `⛰️ 山あいの長いトンネル補修費がかかった…`,
+            `🍤 名古屋めし＆${nearStName}名物をハシゴしすぎた！`,
+            `❄️ 雪国の線路点検でメンテナンス費が発生…`
+          ]
+        },
+        '近畿': {
+          plus: [
+            `🐙 ${nearStName}の粉もん＆グルメ屋台に長蛇の列！`,
+            `⛩️ 世界遺産＆古都めぐり修学旅行列車が大繁盛！`,
+            `🚢 関西の貿易港＆テーマパーク輸送が大当たり！`
+          ],
+          minus: [
+            `🦌 鹿にせんべいをあげすぎてうっかり大出費！`,
+            `🥩 ブランド牛＆${nearStName}グルメを贅沢しすぎた…`,
+            `🛍️ 商店街でついつい爆買いしてしまった！`
+          ]
+        },
+        '中国': {
+          plus: [
+            `🍑 ${nearPref}の白桃＆二十世紀梨フェアが大ヒット！`,
+            `⛩️ 厳島・出雲の参拝ツアー臨時便が大盛況！`,
+            `🦪 瀬戸内のカキ＆レモン特産品が完売御礼！`
+          ],
+          minus: [
+            `🐪 砂丘観光＆おみやげ代で思わぬ出費…`,
+            `🌉 瀬戸内海の強風点検でメンテナンス費が発生！`,
+            `🐡 名物ふぐ料理のフルコースを頼みすぎた…`
+          ]
+        },
+        '四国': {
+          plus: [
+            `🍜 讃岐うどん巡り＆${nearStName}観光列車が大盛況！`,
+            `🍊 四国みかん＆カツオのタタキが大ヒット！`,
+            `🌀 瀬戸内・鳴門のうずしお観潮船が満員御礼！`
+          ],
+          minus: [
+            `💃 お祭り騒ぎで差し入れを張り込みすぎた…`,
+            `♨️ 温泉＆鯛めしを贅沢しすぎてお財布ピンチ！`,
+            `🌊 瀬戸内の強風でダイヤ調整費がかかった…`
+          ]
+        },
+        '九州・沖縄': {
+          plus: [
+            `🌋 ${nearStName}の温泉＆絶景リゾート特急が大繁盛！`,
+            `🍜 博多ラーメン＆九州うまかもんフェアが完売！`,
+            `🌺 南国マンゴー＆美ら海ツアーが記録的大当たり！`
+          ],
+          minus: [
+            `🌋 火山灰の清掃で車両メンテナンス費が発生…`,
+            `🌀 台風接近で臨時運休の補償費がかかった！`,
+            `🥭 リゾートホテルで連泊しすぎて大出費！`
+          ]
+        },
+        'フェリー': {
+          plus: [
+            `🚢 豪華クルーズ便が満席御礼で大儲け！`,
+            `🐟 漁港直送のマグロ＆鯛が大漁ボーナス！`
+          ],
+          minus: [
+            `🌊 高波で船体が揺れて修理点検費が発生…`,
+            `⚓ 港の燃料代が急騰して思わぬ大出費！`
+          ]
+        }
+      };
+
+      const regKey = isFerryNow ? 'フェリー' : (LOCAL_EVENTS[nearRegion] ? nearRegion : '関東');
+      const pool = isPlus ? LOCAL_EVENTS[regKey].plus : LOCAL_EVENTS[regKey].minus;
+      const seasonLabel = tags.join(' ／ ');
+      const reason = pool[Math.floor(Math.random() * pool.length)];
 
       const modal = document.getElementById('modal-money-roulette');
       const header = document.getElementById('money-roul-header');
@@ -5536,12 +5737,18 @@
         ? 'bg-gradient-to-b from-yellow-300 to-amber-400 border-2 border-blue-700 ring-2 ring-yellow-300 rounded-xl py-2.5 px-1 text-center font-black text-[11px] sm:text-xs text-blue-950 scale-105 shadow-lg leading-tight'
         : 'bg-gradient-to-b from-yellow-300 to-orange-500 border-2 border-red-800 ring-2 ring-yellow-300 rounded-xl py-2.5 px-1 text-center font-black text-[11px] sm:text-xs text-red-950 scale-105 shadow-lg leading-tight';
 
-      grid.innerHTML = amounts.map((amt, idx) => `
+      grid.innerHTML = amounts.map((amt, idx) => {
+        const isTop = idx === amounts.length - 1;
+        const badge = isTop
+          ? (isPlus ? '<div class="text-[9px] text-amber-700 leading-none mb-0.5">🌟大当たり</div>' : '<div class="text-[9px] text-rose-700 leading-none mb-0.5">💀大赤字</div>')
+          : `<div class="text-[10px] leading-none mb-0.5">${isPlus ? '＋' : '−'}</div>`;
+        return `
         <div id="mroul-cell-${idx}" class="${baseCellClass}">
-          <div>${isPlus ? '＋' : '−'}</div>
-          <div>${formatYenShort(amt)}</div>
+          ${badge}
+          <div>${isTop ? (isPlus ? '＋' : '−') : ''}${formatYenShort(amt)}</div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       modal.classList.remove('hidden');
 
@@ -8071,22 +8278,31 @@
         const canBuy = !isOwned && p.money >= prop.price;
 
         const row = document.createElement('div');
-        row.className = `momo-washi-row flex items-center justify-between gap-2.5 px-3.5 py-2.5 ${(!isOwned && !canBuy) ? 'is-disabled' : ''}`;
+        row.className = `momo-washi-row flex flex-col gap-1.5 px-3 py-2.5 ${(!isOwned && !canBuy) ? 'is-disabled' : ''}`;
 
         const badge = isOwned
-          ? `<span class="text-xs font-black px-2.5 py-1 rounded-full text-white shadow-sm" style="background:${GAME.players[ownerIdx].color}">${GAME.players[ownerIdx].name}</span>`
-          : `<button type="button" ${canBuy ? '' : 'disabled'} class="buy-btn momo-washi-btn text-xs sm:text-sm px-4 py-1.5">買う</button>`;
+          ? `<span class="inline-flex items-center gap-1 text-xs font-black px-3 py-1 rounded-full text-white shadow-sm whitespace-nowrap" style="background:${GAME.players[ownerIdx].color}">✓ ${GAME.players[ownerIdx].name}</span>`
+          : `<button type="button" ${canBuy ? '' : 'disabled'} class="buy-btn momo-washi-btn text-xs sm:text-sm px-4 py-1.5 whitespace-nowrap">買う</button>`;
+
+        const ratePct = Math.round(prop.rate * 100);
+        const annualYen = formatYenShort(Math.round(prop.price * prop.rate));
+        const rateColor = ratePct >= 40 ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : (ratePct >= 15 ? 'bg-sky-100 text-sky-800 border-sky-300' : 'bg-amber-100 text-amber-800 border-amber-300');
 
         row.innerHTML = `
-          <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <span class="text-xl sm:text-2xl shrink-0">${getPropertyIcon(prop.name)}</span>
-            <div class="min-w-0 flex-1">
-              <p class="font-black text-sm sm:text-base text-amber-950 truncate">${prop.name}${getPropertyGenreBadgeHtml(prop.name)}</p>
-              <p class="text-xs font-bold text-amber-900/75">収益率 <span class="text-emerald-700 font-black">${Math.round(prop.rate * 100)}%</span>（年間 ${formatYenShort(Math.round(prop.price * prop.rate))}）</p>
-            </div>
-            <div class="momo-washi-price text-sm sm:text-base shrink-0 pr-1">${formatYen(prop.price)}</div>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xl sm:text-2xl shrink-0 leading-none">${getPropertyIcon(prop.name)}</span>
+            <p class="font-black text-sm sm:text-base text-amber-950 leading-snug break-words flex-1 min-w-0">${prop.name}${getPropertyGenreBadgeHtml(prop.name)}</p>
           </div>
-          <div class="shrink-0">${badge}</div>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-amber-200/75">
+            <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+              <span class="inline-block border ${rateColor} text-[11px] font-black px-2 py-0.5 rounded-full whitespace-nowrap">収益率 ${ratePct}%</span>
+              <span class="text-[11px] sm:text-xs font-bold text-amber-900/80 whitespace-nowrap">年間 +${annualYen}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="momo-washi-price text-sm sm:text-base whitespace-nowrap">${formatYen(prop.price)}</span>
+              ${badge}
+            </div>
+          </div>
         `;
 
         const btn = row.querySelector('.buy-btn');
@@ -9826,6 +10042,11 @@
     /* =========================================================
      * 13. イベント登録＆初期化
      * ========================================================= */
+    // スマホ（Android Chrome / iOS Safari）の自動再生制限を最初のタップで確実に解除
+    ['touchstart', 'pointerdown', 'click', 'keydown'].forEach(ev => {
+      window.addEventListener(ev, () => Sound.unlock(), { once: true, passive: true });
+    });
+
     function initApp() {
       document.getElementById('start-scale-badge').textContent =
         `47都道府県 ${PROPERTY_STATIONS.length}物件駅＆全${NODES.length}マス`;
