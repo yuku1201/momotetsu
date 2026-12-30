@@ -621,11 +621,38 @@
       60% { transform: translate(4px, 3px); }
       78% { transform: translate(-2px, 1px); }
     }
+    @keyframes mapKaijuRiseSlam {
+      0%   { transform: translateY(96px) scale(0.28, 0.18); opacity: 0.9; }
+      38%  { transform: translateY(-28px) scale(1.14, 1.2); opacity: 1; }
+      62%  { transform: translateY(8px) scale(1.15, 0.86); opacity: 1; }
+      82%  { transform: translateY(-6px) scale(0.97, 1.04); opacity: 1; }
+      100% { transform: translateY(0) scale(1, 1); opacity: 1; }
+    }
+    @keyframes mapKaijuStomp {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      45%      { transform: translateY(-10px) scale(1.03, 1.04); }
+      55%      { transform: translateY(3px) scale(1.05, 0.95); }
+    }
+    @keyframes kaijuBottomSheetIn {
+      0%   { transform: translateY(42px) scale(0.96); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes kaijuBannerSlam {
+      0%   { transform: translateY(-28px) scale(1.18); opacity: 0; }
+      65%  { transform: translateY(3px) scale(0.98); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .kaiju-bottom-sheet-pop {
+      animation: kaijuBottomSheetIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .kaiju-banner-pop {
+      animation: kaijuBannerSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
     .map-kaiju-body {
       transform-box: fill-box;
       transform-origin: center bottom;
-      animation: mapKaijuSlam 0.46s cubic-bezier(0.2, 0.9, 0.25, 1.15) forwards,
-                 mapKaijuIdle 1.8s ease-in-out 0.5s infinite;
+      animation: mapKaijuRiseSlam 0.62s cubic-bezier(0.2, 0.9, 0.25, 1.1) forwards,
+                 mapKaijuStomp 1.65s ease-in-out 0.68s infinite;
     }
     .map-kaiju-ring-1 {
       transform-box: fill-box;
@@ -2924,7 +2951,14 @@
   <!-- フルスクリーン SVG マップ (viewBox="0 0 2600 2200")        -->
   <!-- ========================================================= -->
   <div id="map-viewport" class="absolute inset-0 w-full h-full overflow-hidden">
+    <div id="kaiju-stage-vignette" class="hidden pointer-events-none fixed inset-0 z-[43]" style="background: radial-gradient(circle at 50% 42%, rgba(15,23,42,0) 24%, rgba(15,23,42,0.52) 78%, rgba(2,6,23,0.78) 100%);"></div>
     <div id="kaiju-flash-overlay" class="hidden pointer-events-none fixed inset-0 z-[44]" style="background: radial-gradient(circle at center, rgba(239,68,68,0.12) 25%, rgba(127,29,29,0.72) 100%);"></div>
+    <div id="kaiju-arrival-banner" class="hidden pointer-events-none fixed top-16 sm:top-20 inset-x-0 z-[45] flex justify-center px-3">
+      <div id="kaiju-arrival-pill" class="kaiju-banner-pop inline-flex flex-col items-center rounded-2xl border-[3px] border-yellow-300 px-5 py-2 shadow-[0_14px_34px_rgba(0,0,0,0.65)] text-center">
+        <span id="kaiju-arrival-sub" class="text-[10px] sm:text-xs font-black tracking-widest text-yellow-200 uppercase">中部 · 名産怪獣</span>
+        <span id="kaiju-arrival-title" class="font-momo-display text-2xl sm:text-4xl text-white text-outline-dark tracking-wider leading-tight">シャチホキング 降臨！！</span>
+      </div>
+    </div>
     <svg id="nippon-svg" class="w-full h-full" viewBox="0 0 4030 3410" preserveAspectRatio="xMidYMid slice">
       <defs>
           <!-- 地形アート用プレミアムグラデーション（山脈・富士山・河川・湖） -->
@@ -4739,36 +4773,34 @@
   </div>
 
   <!-- モーダル：8地方・名産怪獣出現 -->
-  <div id="modal-meisan-kaiju" class="hidden fixed inset-0 z-[57] bg-slate-950/82 flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-label="名産怪獣出現">
-    <div id="kaiju-card" class="momo-modal-card kaiju-card-pop rounded-3xl max-w-md w-full overflow-hidden max-h-[92vh] flex flex-col border-[3px] border-amber-300 shadow-[0_24px_56px_rgba(0,0,0,0.65)]">
-      <div id="kaiju-header" class="kaiju-header-ally px-4 py-3 text-center border-b-2 border-yellow-200 relative overflow-hidden">
-        <div class="flex items-center justify-center gap-2 mb-1">
-          <span id="kaiju-region-badge" class="inline-block bg-white/95 text-slate-900 text-[10px] sm:text-xs font-black px-2.5 py-0.5 rounded-full shadow-sm">近畿 · 名産怪獣</span>
-          <span id="kaiju-type-badge" class="inline-block bg-yellow-300 text-amber-950 text-[10px] sm:text-xs font-black px-2.5 py-0.5 rounded-full shadow-sm">運試し勝負</span>
+  <div id="modal-meisan-kaiju" class="hidden fixed inset-0 z-[57] bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent flex items-end justify-center p-2 sm:p-4 pb-3 sm:pb-5" role="dialog" aria-modal="true" aria-label="名産怪獣出現">
+    <div id="kaiju-card" class="momo-modal-card kaiju-bottom-sheet-pop rounded-3xl max-w-lg w-full overflow-hidden max-h-[48vh] flex flex-col border-[3px] border-amber-300 shadow-[0_18px_46px_rgba(0,0,0,0.72)]">
+      <div id="kaiju-header" class="kaiju-header-ally px-3.5 py-2 text-center border-b-2 border-yellow-200 relative overflow-hidden">
+        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+          <span id="kaiju-region-badge" class="inline-block bg-white/95 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">近畿 · 名産怪獣</span>
+          <span id="kaiju-type-badge" class="inline-block bg-yellow-300 text-amber-950 text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">運試し勝負</span>
+          <h2 id="kaiju-name" class="font-momo-display text-lg sm:text-xl text-yellow-200 text-outline-dark tracking-wide leading-tight ml-1">タコヤキング 出現！！</h2>
         </div>
-        <h2 id="kaiju-name" class="font-momo-display text-2xl sm:text-3xl text-yellow-200 text-outline-dark tracking-wide leading-tight">タコヤキング 出現！！</h2>
-        <p id="kaiju-sub" class="text-[11px] sm:text-xs font-black text-white/95 mt-0.5">大阪名物・アツアツたこ焼きの大王</p>
+        <p id="kaiju-sub" class="text-[10px] sm:text-[11px] font-black text-white/95 mt-0.5"></p>
       </div>
-      <div class="momo-washi-body p-3.5 sm:p-5 overflow-y-auto custom-scroll flex flex-col items-center">
-        <div class="relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center mb-2">
-          <div id="kaiju-aura" class="absolute inset-2 rounded-full bg-amber-200/60"></div>
-          <img id="kaiju-img" src="" alt="名産怪獣" class="kaiju-img-float relative z-10 w-full h-full object-contain drop-shadow-[0_10px_18px_rgba(15,23,42,0.32)]" />
+      <div class="momo-washi-body p-3 sm:p-3.5 overflow-y-auto custom-scroll flex flex-col items-center gap-2">
+        <div class="w-full bg-white border-2 border-amber-400 rounded-2xl px-3 py-2 shadow-sm">
+          <p id="kaiju-speech" class="text-xs sm:text-sm font-black text-slate-800 leading-snug text-left"></p>
         </div>
-        <div class="w-full bg-white border-2 border-amber-400 rounded-2xl px-3.5 py-2.5 mb-3 shadow-sm">
-          <p id="kaiju-speech" class="text-xs sm:text-sm font-black text-slate-800 leading-relaxed text-left"></p>
+        <div id="kaiju-dice-area" class="hidden w-full flex items-center gap-3 bg-gradient-to-r from-slate-900 to-indigo-950 border-2 border-amber-300 rounded-2xl px-3 py-2 text-left">
+          <div id="kaiju-dice-face" class="shrink-0 w-12 h-12 rounded-xl bg-white border-[3px] border-amber-400 shadow-lg flex items-center justify-center font-momo-display text-2xl text-red-600">?</div>
+          <div class="min-w-0 flex-1">
+            <div id="kaiju-dice-rule" class="text-[10px] sm:text-[11px] font-black text-amber-200 mb-1.5 leading-snug"></div>
+            <button id="btn-kaiju-roll" type="button" class="btn-3d w-full bg-gradient-to-b from-amber-400 to-orange-500 border-2 border-white ring-2 ring-amber-800 text-amber-950 font-momo-display text-sm sm:text-base py-1.5 px-3 rounded-xl">
+              サイコロを振る！
+            </button>
+          </div>
         </div>
-        <div id="kaiju-dice-area" class="hidden w-full flex flex-col items-center bg-gradient-to-b from-slate-900 to-indigo-950 border-2 border-amber-300 rounded-2xl px-3.5 py-3 mb-3 text-center">
-          <div id="kaiju-dice-rule" class="text-[11px] font-black text-amber-200 mb-2"></div>
-          <div id="kaiju-dice-face" class="w-16 h-16 rounded-2xl bg-white border-[3px] border-amber-400 shadow-lg flex items-center justify-center font-momo-display text-3xl text-red-600 mb-2">?</div>
-          <button id="btn-kaiju-roll" type="button" class="btn-3d w-full bg-gradient-to-b from-amber-400 to-orange-500 border-2 border-white ring-2 ring-amber-800 text-amber-950 font-momo-display text-base sm:text-lg py-2 px-4 rounded-xl">
-            サイコロを振る！
-          </button>
+        <div id="kaiju-result-box" class="hidden w-full rounded-2xl border-2 px-3 py-2 text-center">
+          <p id="kaiju-result-impact" class="font-momo-display text-base sm:text-lg leading-tight"></p>
+          <p id="kaiju-result-detail" class="text-[11px] sm:text-xs font-black mt-0.5 leading-snug"></p>
         </div>
-        <div id="kaiju-result-box" class="hidden w-full rounded-2xl border-2 px-3.5 py-2.5 mb-3 text-center">
-          <p id="kaiju-result-impact" class="font-momo-display text-lg sm:text-xl leading-tight"></p>
-          <p id="kaiju-result-detail" class="text-[11px] sm:text-xs font-black mt-1 leading-snug"></p>
-        </div>
-        <button id="btn-kaiju-close" type="button" class="hidden btn-3d w-full bg-gradient-to-b from-sky-500 to-blue-700 border-2 border-white ring-2 ring-blue-900 text-white font-momo-display text-base sm:text-lg py-2.5 px-4 rounded-2xl text-outline-dark disabled:opacity-50">
+        <button id="btn-kaiju-close" type="button" class="hidden btn-3d w-full bg-gradient-to-b from-sky-500 to-blue-700 border-2 border-white ring-2 ring-blue-900 text-white font-momo-display text-sm sm:text-base py-2 px-4 rounded-2xl text-outline-dark disabled:opacity-50">
           つぎへ進む
         </button>
       </div>
@@ -13419,7 +13451,6 @@
       if (!wrap || !card || !p) return;
 
       hideTurnSwitchBanner();
-      Sound.bell();
       const baseColor = p.color || '#2563eb';
       const darkColor = p.darkColor || '#1e3a8a';
       card.style.background = `linear-gradient(125deg, ${darkColor} 0%, ${baseColor} 65%, ${darkColor} 100%)`;
@@ -16637,35 +16668,96 @@
       }).filter(g => g.txt && g.txt.length >= 2);
       geoList.sort((a, b) => a.dist - b.dist);
       const nearGeo = geoList.length > 0 && geoList[0].dist < 260 ? geoList[0] : null;
+      const farGeos = nearGeo
+        ? shuffle(Array.from(new Set(geoList.filter(g => g.dist > 520 && g.txt !== nearGeo.txt).map(g => g.txt))))
+        : [];
 
-      const roll = Math.random();
-      let q = '', correct = '', wrongs = [], tip = '';
+      const candidates = [];
 
-      if (nearGeo && roll < 0.28) {
-        // 地形ミニクイズ
-        q = `「${station.name}」（${edu.pref}）の近くにある有名な地形はどれ？`;
-        correct = nearGeo.txt;
-        const farGeos = shuffle(Array.from(new Set(geoList.filter(g => g.dist > 520 && g.txt !== correct).map(g => g.txt))));
-        wrongs = farGeos.slice(0, 2);
-        tip = `「${station.name}」のすぐそばに「${correct}」があるよ！マップでも探してみよう！`;
-      } else if (roll < 0.50) {
-        // 地方ミニクイズ
-        q = `「${station.name}」がある「${edu.pref}」は、どの地方でしょう？`;
-        correct = `${edu.region}地方`;
-        wrongs = shuffle(allRegions.filter(r => r !== edu.region)).slice(0, 2).map(r => `${r}地方`);
-        tip = `${edu.pref}は「${edu.region}地方」の仲間だよ！${edu.capital ? `（${station.name}は県庁所在地！）` : ''}`;
-      } else {
-        // 都道府県ミニクイズ（メイン！）
-        q = `「${station.name}」（よみ：${edu.yomi}）は、何都道府県にあるでしょう？`;
-        correct = edu.pref;
-        const pool = sameRegPrefs.length >= 2 ? sameRegPrefs : allPrefs.filter(pr => pr !== edu.pref);
-        wrongs = shuffle(pool).slice(0, 2);
-        tip = `「${station.name}」は ${edu.region}地方の「${edu.pref}」にあるよ！${edu.capital ? 'しかも県庁所在地（都道府県で一番大事なまち）だよ！' : ''}`;
+      // 1. ご当地名物・物件クイズ（約40%）
+      const ownProps = Array.isArray(station.properties) ? station.properties.filter(pr => pr && pr.name) : [];
+      if (ownProps.length > 0 && typeof PROPERTY_STATIONS !== 'undefined') {
+        const nonGiveaway = ownProps.filter(pr => !pr.name.includes(station.name));
+        const pickProp = shuffle(nonGiveaway.length > 0 ? nonGiveaway : ownProps)[0];
+        const ownNames = new Set(ownProps.map(pr => pr.name));
+        const otherRegionProps = [];
+        PROPERTY_STATIONS.forEach(st => {
+          if (!st || st.id === station.id || !Array.isArray(st.properties)) return;
+          const stEdu = getStationEdu(st);
+          if (stEdu && stEdu.region === edu.region) return;
+          st.properties.forEach(pr => {
+            if (pr && pr.name && !ownNames.has(pr.name) && !pr.name.includes(station.name)) {
+              otherRegionProps.push(pr.name);
+            }
+          });
+        });
+        const distProps = shuffle(Array.from(new Set(otherRegionProps))).slice(0, 2);
+        if (distProps.length >= 2) {
+          candidates.push({
+            kind: 'specialty',
+            weight: 40,
+            q: `「${station.name}」（${edu.pref}）で買える有名な名物・物件はどれ？`,
+            correct: pickProp.name,
+            wrongs: distProps,
+            tip: `「${pickProp.name}」は ${edu.pref}の「${station.name}」の名物・物件だよ！このあとの物件画面でもチェックしてみよう！`
+          });
+        }
       }
 
-      if (wrongs.length < 2) return null;
-      const opts = shuffle([correct, wrongs[0], wrongs[1]]);
-      return { q, opts, ans: opts.indexOf(correct), tip };
+      // 2. 都道府県クイズ（約35%・駅名と都道府県名が同じ場合はスキップ）
+      const prefBase = edu.pref.replace(/[都道府県]$/, '');
+      const isSameAsPref = station.name === prefBase || edu.pref.includes(station.name);
+      const prefPool = sameRegPrefs.length >= 2 ? sameRegPrefs : allPrefs.filter(pr => pr !== edu.pref);
+      if (!isSameAsPref && prefPool.length >= 2) {
+        candidates.push({
+          kind: 'pref',
+          weight: 35,
+          q: `「${station.name}」（よみ：${edu.yomi}）は、何都道府県にあるでしょう？`,
+          correct: edu.pref,
+          wrongs: shuffle(prefPool).slice(0, 2),
+          tip: `「${station.name}」は ${edu.region}地方の「${edu.pref}」にあるよ！${edu.capital ? 'しかも県庁所在地（都道府県で一番大事なまち）だよ！' : ''}`
+        });
+      }
+
+      // 3. 近くの地形クイズ（約15%）
+      if (nearGeo && farGeos.length >= 2) {
+        candidates.push({
+          kind: 'geo',
+          weight: 15,
+          q: `「${station.name}」（${edu.pref}）の近くにある有名な地形はどれ？`,
+          correct: nearGeo.txt,
+          wrongs: farGeos.slice(0, 2),
+          tip: `「${station.name}」のすぐそばに「${nearGeo.txt}」があるよ！マップでも探してみよう！`
+        });
+      }
+
+      // 4. 地方クイズ（約10%・連続出題なし）
+      const lastKind = (typeof GAME !== 'undefined' && GAME) ? GAME._lastMiniQuizKind : null;
+      if (lastKind !== 'region' || candidates.length === 0) {
+        const regWrongs = shuffle(allRegions.filter(r => r !== edu.region)).slice(0, 2).map(r => `${r}地方`);
+        if (regWrongs.length >= 2) {
+          candidates.push({
+            kind: 'region',
+            weight: 10,
+            q: `「${station.name}」がある「${edu.pref}」は、どの地方でしょう？`,
+            correct: `${edu.region}地方`,
+            wrongs: regWrongs,
+            tip: `${edu.pref}は「${edu.region}地方」の仲間だよ！${edu.capital ? `（${station.name}は県庁所在地！）` : ''}`
+          });
+        }
+      }
+
+      if (candidates.length === 0) return null;
+      const totalWeight = candidates.reduce((s, c) => s + c.weight, 0);
+      let r = Math.random() * totalWeight;
+      let chosen = candidates[candidates.length - 1];
+      for (const c of candidates) {
+        r -= c.weight;
+        if (r <= 0) { chosen = c; break; }
+      }
+      if (typeof GAME !== 'undefined' && GAME) GAME._lastMiniQuizKind = chosen.kind;
+      const opts = shuffle([chosen.correct, chosen.wrongs[0], chosen.wrongs[1]]);
+      return { q: chosen.q, opts, ans: opts.indexOf(chosen.correct), tip: chosen.tip, kind: chosen.kind };
     }
 
     function maybeRunStationMiniQuiz(station, nextFn) {
@@ -17342,7 +17434,6 @@
           }
         });
         p.money += 1500;
-        Sound.plus();
         showFloatPopup('＋1,500万円', true);
         updateHUD();
         showCardActionCutin({
@@ -17360,7 +17451,6 @@
         const maxOther = Math.max(...GAME.players.filter(o => o.idx !== p.idx).map(o => o.money));
         const gain = maxOther >= p.money ? (maxOther - p.money + 1000) : 2000;
         p.money += gain;
-        Sound.fanfare();
         showFloatPopup(`＋${formatYen(gain)}`, true);
         updateHUD();
         showCardActionCutin({
@@ -17388,7 +17478,6 @@
             }
           }
         });
-        Sound.minus();
         updateHUD();
         const blockNote = blocked.length > 0 ? `（${blocked.join('・')}は🛡️バリアで防いだ！）` : '';
         if (hits.length > 0) {
@@ -17516,7 +17605,6 @@
             }
           }
         });
-        Sound.fanfare();
         renderPlayers();
         updateHUD();
         const stName = nodeMap.get(p.nodeId).name;
@@ -17542,7 +17630,6 @@
         }
         if ((target.shieldTurns || 0) > 0) {
           target.shieldTurns = Math.max(0, target.shieldTurns - 1);
-          Sound.card();
           showFloatPopup('🛡️ バリアで防御！', true);
           updateHUD();
           showCardActionCutin({
@@ -17555,7 +17642,6 @@
           setMessage(`牛歩カード発動！しかし ${target.name} は🛡️バリアカードで跳ね返した！続けてサイコロを振ってね！`, p.idx, `${p.idx + 1}P ${p.name}`);
         } else {
           target.slowTurns = 1;
-          Sound.minus();
           updateHUD();
           showCardActionCutin({
             theme: 'attack',
@@ -17579,7 +17665,6 @@
         if (target && target.cards.length > 0) {
           if ((target.shieldTurns || 0) > 0) {
             target.shieldTurns = Math.max(0, target.shieldTurns - 1);
-            Sound.card();
             showFloatPopup('🛡️ バリアで防御！', true);
             updateHUD();
             showCardActionCutin({
@@ -17593,7 +17678,6 @@
           } else {
             const stolenKey = target.cards.splice(Math.floor(Math.random() * target.cards.length), 1)[0];
             if (p.cards.length < 6) p.cards.push(stolenKey);
-            Sound.fanfare();
             updateHUD();
             showCardActionCutin({
               theme: 'attack',
@@ -17618,7 +17702,6 @@
         if (isCpu) setTimeout(() => rollDice(1), 1250);
       } else if (cardKey === 'barrier') {
         p.shieldTurns = 2;
-        Sound.plus();
         showFloatPopup('🛡️ バリア展開！', true);
         updateHUD();
         showCardActionCutin({
@@ -17636,7 +17719,7 @@
             .sort((a, b) => getTotalAssets(b.idx) - getTotalAssets(a.idx));
           const target = others[0];
           GAME.binboOwner = target.idx;
-          Sound.fanfare();
+          Sound.bell();
           launchConfetti(1600);
           renderPlayers();
           updateHUD();
@@ -17647,13 +17730,14 @@
             title: 'お祓い大成功！！',
             sub: `貧乏神をトップの ${target.name} へなすりつけた！！`,
             playerIdx: p.idx,
-            shake: true
+            shake: true,
+            silent: true
           });
           setMessage(`✨ お祓いカード発動！！とりついていた貧乏神をトップの ${target.name} へなすりつけた！！続けてサイコロを振ってね！`, p.idx, `${p.idx + 1}P ${p.name}`);
         } else {
           p.money += 1500;
           p.shieldTurns = Math.max(p.shieldTurns || 0, 1);
-          Sound.plus();
+          Sound.bell();
           showFloatPopup('✨ お清め ＋1,500万＆防御', true);
           updateHUD();
           showCardActionCutin({
@@ -17661,7 +17745,8 @@
             badge: `${p.name} のご利益`,
             title: 'お清めのご利益！',
             sub: '＋1,500万円＆バリアを獲得した！',
-            playerIdx: p.idx
+            playerIdx: p.idx,
+            silent: true
           });
           setMessage(`✨ お祓いカード発動！貧乏神はいなかったが、お清めのご利益で1,500万円＆バリアを獲得！続けてサイコロを振ってね！`, p.idx, `${p.idx + 1}P ${p.name}`);
         }
@@ -17677,7 +17762,6 @@
         }
         if ((target.shieldTurns || 0) > 0) {
           target.shieldTurns = Math.max(0, target.shieldTurns - 1);
-          Sound.card();
           showFloatPopup('🛡️ バリアで防御！', true);
           updateHUD();
           showCardActionCutin({
@@ -17692,7 +17776,6 @@
           const myOldId = p.nodeId;
           p.nodeId = target.nodeId;
           target.nodeId = myOldId;
-          Sound.fanfare();
           renderPlayers();
           focusOnNode(p.nodeId, 'closeup', 360);
           updateHUD();
@@ -17719,7 +17802,6 @@
         if (target && target.cards.length > 0) {
           const copiedKey = target.cards[Math.floor(Math.random() * target.cards.length)];
           if (p.cards.length < 6) p.cards.push(copiedKey);
-          Sound.fanfare();
           showFloatPopup(`📋 ${CARDS[copiedKey].name}！`, true);
           updateHUD();
           showCardActionCutin({
@@ -17743,7 +17825,6 @@
         if (isCpu) setTimeout(() => rollDice(1), 1250);
       } else if (cardKey === 'halfPrice') {
         p.halfPriceActive = true;
-        Sound.plus();
         showFloatPopup('🏷️ 次の物件駅 50%OFF！', true);
         updateHUD();
         showCardActionCutin({
@@ -17771,7 +17852,6 @@
           const pick = targetPool[Math.floor(Math.random() * targetPool.length)];
           if ((pick.owner.shieldTurns || 0) > 0) {
             pick.owner.shieldTurns = Math.max(0, pick.owner.shieldTurns - 1);
-            Sound.card();
             showFloatPopup('🛡️ バリアで防御！', true);
             updateHUD();
             showCardActionCutin({
@@ -17784,7 +17864,6 @@
             setMessage(`🏢 乗っ取りカード発動！しかし ${pick.owner.name} は🛡️バリアカードで物件を守りきった！続けてサイコロを振ってね！`, p.idx, `${p.idx + 1}P ${p.name}`);
           } else {
             GAME.owners[pick.pr.id] = p.idx;
-            Sound.fanfare();
             launchConfetti(1800);
             renderStations();
             updateHUD();
@@ -17803,7 +17882,6 @@
           }
         } else {
           p.money += 2000;
-          Sound.plus();
           showFloatPopup('＋2,000万円', true);
           updateHUD();
           showCardActionCutin({
@@ -18404,7 +18482,8 @@
                 badge: '九州 · 追いかけ怪獣',
                 title: `${rk.name} 撤退！`,
                 sub: '全員うまく逃げ切った！',
-                durationMs: 1200
+                durationMs: 1200,
+                silent: true
               });
               _trackKaijuTimeout(safeDone, 1100);
             } else {
@@ -18490,6 +18569,10 @@
       if (modal) modal.classList.add('hidden');
       const fl = document.getElementById('kaiju-flash-overlay');
       if (fl) { fl.classList.add('hidden'); fl.classList.remove('kaiju-flash-active'); }
+      const vig = document.getElementById('kaiju-stage-vignette');
+      if (vig) vig.classList.add('hidden');
+      const ban = document.getElementById('kaiju-arrival-banner');
+      if (ban) ban.classList.add('hidden');
       clearMapKaiju(true);
     }
 
@@ -18587,7 +18670,8 @@
           title: `${kaiju.name} 出現！`,
           sub: `${p.name}：${res.impact}`,
           playerIdx: p.idx,
-          shake: !res.positive
+          shake: !res.positive,
+          silent: true
         });
         _trackKaijuTimeout(() => {
           clearMapKaiju();
@@ -18609,14 +18693,14 @@
       GAME.phase = 'MODAL';
       updateHUD();
 
-      header.className = `px-4 py-3 text-center border-b-2 border-yellow-200 relative overflow-hidden ${
+      header.className = `px-3.5 py-2 text-center border-b-2 border-yellow-200 relative overflow-hidden ${
         kaiju.kind === 'ally' ? 'kaiju-header-ally' : (kaiju.kind === 'chance' ? 'kaiju-header-chance' : 'kaiju-header-mischief')
       }`;
       regionBadge.textContent = `${kaiju.region} · 名産怪獣`;
       typeBadge.textContent = kaiju.typeLabel;
       nameEl.textContent = `${kaiju.name} 出現！！`;
       subEl.textContent = kaiju.subtitle;
-      imgEl.src = (ASSET_CONFIG && ASSET_CONFIG.characters && ASSET_CONFIG.characters[kaiju.imgKey]) || '';
+      if (imgEl) imgEl.src = (ASSET_CONFIG && ASSET_CONFIG.characters && ASSET_CONFIG.characters[kaiju.imgKey]) || '';
       speechEl.textContent = kaiju.intro(p);
 
       resultBox.classList.add('hidden');
@@ -18704,7 +18788,6 @@
         showOutcome(res);
       }
 
-      Sound.card();
       modal.classList.remove('hidden');
     }
 
@@ -18713,6 +18796,10 @@
         clearTimeout(_mapKaijuClearTimer);
         _mapKaijuClearTimer = null;
       }
+      const vig = document.getElementById('kaiju-stage-vignette');
+      if (vig) vig.classList.add('hidden');
+      const ban = document.getElementById('kaiju-arrival-banner');
+      if (ban) ban.classList.add('hidden');
       const layer = document.getElementById('kaiju-map-layer');
       if (!layer) return;
       if (immediate || !layer.firstChild) {
@@ -18737,159 +18824,159 @@
       clearMapKaiju(true);
 
       try {
-        // 怪獣＋頭上ネームプレートがスマホ上部のHUDバーに被らないよう少し上寄りにカメラ補正
+        // マップを駅へドアップズームイン（下寄せ枠の上側に超巨大怪獣が収まる位置へ補正）
         if (!GAME.mapMode) {
+          const baseZoom = getCameraScaleForMode('closeup');
           GAME.cam.x = node.x;
-          GAME.cam.y = node.y - 58;
-          GAME.cam.scale = getCameraScaleForMode('move');
-          applyCamera(true, 280);
+          GAME.cam.y = node.y - 34;
+          GAME.cam.scale = Math.min(2.65, baseZoom * 1.16);
+          applyCamera(true, 340);
         }
         setMessage(`【${kaiju.region}・名産怪獣】「${kaiju.name}」が ${station.name} にあらわれた！！`, GAME.turnIndex, `名産怪獣 ${kaiju.name}`);
 
         const theme = kaiju.kind === 'ally'
-          ? { ring: '#10b981', glow: '#fde047', pill: '#065f46', stroke: '#fde047' }
+          ? { ring: '#10b981', glow: '#fde047', pillBg: 'linear-gradient(125deg,#065f46 0%,#059669 52%,#d97706 100%)', flash: 'radial-gradient(circle at center, rgba(254,240,138,0.22) 20%, rgba(16,185,129,0.52) 100%)' }
           : (kaiju.kind === 'chance'
-            ? { ring: '#f59e0b', glow: '#fef08a', pill: '#92400e', stroke: '#fde047' }
-            : { ring: '#ef4444', glow: '#fb923c', pill: '#991b1b', stroke: '#fde047' });
+            ? { ring: '#f59e0b', glow: '#fef08a', pillBg: 'linear-gradient(125deg,#6d28d9 0%,#9333ea 48%,#ea580c 100%)', flash: 'radial-gradient(circle at center, rgba(254,240,138,0.24) 20%, rgba(217,119,6,0.55) 100%)' }
+            : { ring: '#ef4444', glow: '#fb923c', pillBg: 'linear-gradient(125deg,#7f1d1d 0%,#dc2626 52%,#b45309 100%)', flash: 'radial-gradient(circle at center, rgba(239,68,68,0.16) 22%, rgba(127,29,29,0.74) 100%)' });
+
+        // 周辺ビネット（中央は100%クリアに透過してマップ上の巨大怪獣が主役になる）
+        const vig = document.getElementById('kaiju-stage-vignette');
+        if (vig) vig.classList.remove('hidden');
+
+        // 上部の特撮風・巨大登場テロップ帯
+        const ban = document.getElementById('kaiju-arrival-banner');
+        const banPill = document.getElementById('kaiju-arrival-pill');
+        const banSub = document.getElementById('kaiju-arrival-sub');
+        const banTitle = document.getElementById('kaiju-arrival-title');
+        if (ban && banPill && banSub && banTitle) {
+          banPill.style.background = theme.pillBg;
+          banSub.textContent = `${kaiju.region} · 名産怪獣 ／ ${station.name}駅`;
+          banTitle.textContent = `${kaiju.name} 降臨！！`;
+          ban.classList.remove('hidden');
+          banPill.classList.remove('kaiju-banner-pop');
+          void banPill.offsetWidth;
+          banPill.classList.add('kaiju-banner-pop');
+        }
 
         const root = svgEl('g', {
           id: 'active-map-kaiju',
           transform: `translate(${node.x}, ${node.y})`
         });
 
+        // 地面の濃い影（超巨大怪獣の足元）
         root.appendChild(svgEl('ellipse', {
-          cx: 0, cy: 6, rx: 58, ry: 16,
-          fill: 'rgba(15, 23, 42, 0.48)'
+          cx: 0, cy: 10, rx: 96, ry: 25,
+          fill: 'rgba(15, 23, 42, 0.58)'
         }));
 
+        // 着地土煙リング（2重）
         root.appendChild(svgEl('circle', {
-          cx: 0, cy: 0, r: 44,
+          cx: 0, cy: 4, r: 52,
+          fill: 'none',
+          stroke: '#fff7ed',
+          'stroke-width': 13,
+          class: 'map-kaiju-smoke-1'
+        }));
+        root.appendChild(svgEl('circle', {
+          cx: 0, cy: 4, r: 66,
           fill: 'none',
           stroke: theme.ring,
-          'stroke-width': 7,
+          'stroke-width': 9,
           class: 'map-kaiju-ring-1'
         }));
         root.appendChild(svgEl('circle', {
-          cx: 0, cy: 0, r: 44,
+          cx: 0, cy: 4, r: 66,
           fill: 'none',
           stroke: theme.glow,
-          'stroke-width': 4.5,
+          'stroke-width': 5.5,
           class: 'map-kaiju-ring-2'
         }));
 
-        const raysGroup = svgEl('g', { transform: 'translate(0, -76)' });
+        // 背面の集中放射光（16本・怪獣の完全背面に配置してくっきり見せる）
+        const raysGroup = svgEl('g', { transform: 'translate(0, -128)' });
         const raysSpin = svgEl('g', { class: 'map-kaiju-rays' });
-        for (let i = 0; i < 12; i++) {
-          const ang = i * 30;
+        for (let i = 0; i < 16; i++) {
+          const ang = i * 22.5;
           raysSpin.appendChild(svgEl('polygon', {
-            points: '0,-18 -11,-96 11,-96',
+            points: '0,-24 -15,-162 15,-162',
             fill: i % 2 === 0 ? theme.glow : theme.ring,
-            opacity: i % 2 === 0 ? '0.38' : '0.26',
+            opacity: i % 2 === 0 ? '0.42' : '0.28',
             transform: `rotate(${ang})`
           }));
         }
         raysGroup.appendChild(raysSpin);
         root.appendChild(raysGroup);
 
-        // タイプ別追加エフェクト：味方＝金の光柱＋キラキラ星、邪魔＝稲妻ジグザグ
-        if (kaiju.kind === 'ally') {
-          root.appendChild(svgEl('rect', {
-            x: -54, y: -320, width: 108, height: 326, rx: 40,
-            fill: '#fef08a',
-            opacity: '0.5',
-            class: 'map-kaiju-beam'
-          }));
+        // 超巨大怪獣本体（280x280・不透明くっきり＋ドロップシャドウ）
+        const imgSrc = (ASSET_CONFIG && ASSET_CONFIG.characters && ASSET_CONFIG.characters[kaiju.imgKey]) || '';
+        const bodyWrap = svgEl('g', {
+          class: 'map-kaiju-body',
+          style: 'filter: drop-shadow(0 12px 16px rgba(15,23,42,0.62));'
+        });
+        bodyWrap.appendChild(svgEl('image', {
+          href: imgSrc,
+          x: -140,
+          y: -266,
+          width: 280,
+          height: 280,
+          preserveAspectRatio: 'xMidYMid meet'
+        }));
+        root.appendChild(bodyWrap);
+
+        // タイプ別アクセント（怪獣の周囲に配置して本体を隠さない）
+        if (kaiju.kind === 'ally' || kaiju.kind === 'chance') {
           const sparkles = [
-            [-74, -132, 0], [72, -124, 0.18], [-58, -42, 0.34],
-            [64, -48, 0.12], [-24, -152, 0.26], [32, -148, 0.42]
+            [-128, -210, 0], [126, -198, 0.16], [-110, -72, 0.30],
+            [114, -84, 0.10], [-48, -258, 0.24], [58, -252, 0.38]
           ];
           sparkles.forEach(([sx, sy, delay]) => {
             const sp = svgEl('polygon', {
-              points: `${sx},${sy-11} ${sx+3.5},${sy-3.5} ${sx+11},${sy} ${sx+3.5},${sy+3.5} ${sx},${sy+11} ${sx-3.5},${sy+3.5} ${sx-11},${sy} ${sx-3.5},${sy-3.5}`,
+              points: `${sx},${sy-15} ${sx+4.5},${sy-4.5} ${sx+15},${sy} ${sx+4.5},${sy+4.5} ${sx},${sy+15} ${sx-4.5},${sy+4.5} ${sx-15},${sy} ${sx-4.5},${sy-4.5}`,
               fill: '#fef08a',
               stroke: '#f59e0b',
-              'stroke-width': 1.2,
+              'stroke-width': 1.6,
               class: 'map-kaiju-sparkle',
               style: `animation-delay:${delay}s;`
             });
             root.appendChild(sp);
           });
-        } else if (kaiju.kind === 'mischief') {
+        } else {
           root.appendChild(svgEl('polyline', {
-            points: '-78,-215 -50,-148 -68,-144 -34,-78',
+            points: '-136,-310 -94,-218 -118,-212 -74,-120',
             fill: 'none',
             stroke: '#fef08a',
-            'stroke-width': 5.5,
+            'stroke-width': 7,
             'stroke-linecap': 'round',
             'stroke-linejoin': 'round',
             class: 'map-kaiju-bolt'
           }));
           root.appendChild(svgEl('polyline', {
-            points: '78,-210 52,-142 68,-138 36,-72',
+            points: '136,-302 96,-210 118,-204 76,-114',
             fill: 'none',
             stroke: '#fb923c',
-            'stroke-width': 5,
+            'stroke-width': 6.5,
             'stroke-linecap': 'round',
             'stroke-linejoin': 'round',
             class: 'map-kaiju-bolt'
           }));
         }
-
-        const imgSrc = (ASSET_CONFIG && ASSET_CONFIG.characters && ASSET_CONFIG.characters[kaiju.imgKey]) || '';
-        const bodyWrap = svgEl('g', { class: 'map-kaiju-body' });
-        bodyWrap.appendChild(svgEl('image', {
-          href: imgSrc,
-          x: -84,
-          y: -158,
-          width: 168,
-          height: 168,
-          preserveAspectRatio: 'xMidYMid meet'
-        }));
-        root.appendChild(bodyWrap);
-
-        const labelText = `${kaiju.name} 出現!!`;
-        const pillW = Math.max(176, labelText.length * 16 + 34);
-        const labelGroup = svgEl('g', { transform: 'translate(0, -178)' });
-        const labelAnim = svgEl('g', { class: 'map-kaiju-label' });
-        labelAnim.appendChild(svgEl('rect', {
-          x: -pillW / 2,
-          y: -18,
-          width: pillW,
-          height: 36,
-          rx: 18,
-          fill: theme.pill,
-          stroke: theme.stroke,
-          'stroke-width': 3.2
-        }));
-        const txt = svgEl('text', {
-          x: 0,
-          y: 7,
-          'text-anchor': 'middle',
-          fill: '#fef08a',
-          'font-size': 18,
-          'font-weight': 900,
-          'letter-spacing': '0.04em'
-        });
-        txt.textContent = labelText;
-        labelAnim.appendChild(txt);
-        labelGroup.appendChild(labelAnim);
-        root.appendChild(labelGroup);
 
         layer.appendChild(root);
 
         Sound.kaijuStep();
-        if (kaiju.kind === 'mischief') {
-          const fl = document.getElementById('kaiju-flash-overlay');
-          if (fl) {
-            fl.classList.remove('hidden', 'kaiju-flash-active');
-            void fl.offsetWidth;
-            fl.classList.add('kaiju-flash-active');
-            _trackKaijuTimeout(() => {
-              fl.classList.add('hidden');
-              fl.classList.remove('kaiju-flash-active');
-            }, 540);
-          }
+        const fl = document.getElementById('kaiju-flash-overlay');
+        if (fl) {
+          fl.style.background = theme.flash;
+          fl.classList.remove('hidden', 'kaiju-flash-active');
+          void fl.offsetWidth;
+          fl.classList.add('kaiju-flash-active');
+          _trackKaijuTimeout(() => {
+            fl.classList.add('hidden');
+            fl.classList.remove('kaiju-flash-active');
+          }, 560);
         }
+
         _trackKaijuTimeout(() => {
           const vp = document.getElementById('map-viewport');
           if (vp) {
@@ -18898,7 +18985,7 @@
             if (kaiju.kind === 'mischief') {
               vp.classList.add('kaiju-map-quake-heavy');
               _trackKaijuTimeout(() => vp.classList.remove('kaiju-map-quake-heavy'), 580);
-            } else if (kaiju.kind === 'chance') {
+            } else {
               vp.classList.add('kaiju-map-quake');
               _trackKaijuTimeout(() => vp.classList.remove('kaiju-map-quake'), 520);
             }
@@ -18906,9 +18993,9 @@
           if (kaiju.kind === 'ally') Sound.sparkle();
           else if (kaiju.kind === 'mischief') Sound.kaijuRoar();
           else Sound.sparkle(1600);
-        }, 150);
+        }, 180);
 
-        const waitMs = isCpu ? 950 : 1380;
+        const waitMs = isCpu ? 1200 : 2100;
         _trackKaijuTimeout(() => {
           if (onReady) onReady();
         }, waitMs);
@@ -19963,9 +20050,6 @@
       };
       let t = themes[theme] || themes.binbo;
       let newsTickerLabel = 'BREAKING NEWS ／ むにむに鉄道テレビ局・全国生中継中 ／ 臨時ニュース速報をお届けします';
-      if (theme === 'news' && !/バリア/.test(badge || '')) {
-        Sound.newsJingle();
-      }
       if (theme === 'news' && !customImg) {
         const probe = `${badge} ${title} ${quote}`;
         if (/UFO|宇宙|ふしぎ|謎/i.test(probe)) {
@@ -20336,7 +20420,7 @@
               delete GAME.owners[pick.pr.id];
               names.push(pick.pr.name);
             }
-            Sound.alarm();
+            Sound.explosion();
             showFloatPopup(`😈 物件${sellCount}件手放した！`, false);
             renderStations();
             updateHUD();
@@ -20382,7 +20466,7 @@
             const cap3 = Math.max(1200, Math.round((Math.max(0, p.money) * 0.30) / 100) * 100);
             const actual = rank === 3 ? Math.min(rawLoss, cap3) : Math.min(14000, rawLoss);
             p.money -= actual;
-            Sound.alarm();
+            Sound.explosion();
             showFloatPopup(`🎲 合計${sum}！−${formatYenShort(actual)}`, false);
             updateHUD();
             setMessage(`😈 キングボンビーのサイコロ5個勝負！出目【${rolls.join('・')}＝合計${sum}】で ${formatYen(actual)} を奪われた！！`, p.idx, `😈 キングボンビー`);
@@ -20403,7 +20487,7 @@
               .sort((a, b) => getShortestDistance(b.id, GAME.destinationId) - getShortestDistance(a.id, GAME.destinationId));
             const farPick = farStations[Math.floor(Math.random() * Math.min(8, farStations.length))];
             p.nodeId = farPick.id;
-            Sound.alarm();
+            Sound.wingLaunch();
             renderPlayers();
             focusOnNode(p.nodeId, 'closeup', 360);
             updateHUD();
@@ -20859,6 +20943,7 @@
         if (GAME.recentNewsIds.length > 5) GAME.recentNewsIds.shift();
         updateHUD();
         setMessage(msgText, msgWho, '臨時ニュース');
+        Sound.newsJingle();
         showDramaticEvent(Object.assign({ theme: 'news', btnText: 'つぎへ ▶', shake: false }, opts), () => {
           if (onDone) onDone();
         });
@@ -20876,7 +20961,7 @@
             st.properties.forEach(pr => { if (GAME.owners[pr.id] === pl.idx) bonus += Math.round((pr.price * 0.30) / 100) * 100; });
             if (bonus > 0) { pl.money += bonus; winners.push(`${pl.name}＋${formatYenShort(bonus)}`); }
           });
-          Sound.fanfare(); launchConfetti(2200);
+          launchConfetti(2200);
           finishNews('local_boom', {
             badge: '📺 ご当地ニュース速報！',
             title: `「${st.name}」の名産品が全国で大ブーム！！`,
@@ -20898,7 +20983,7 @@
             pl.money += bonus;
             summaries.push(`${pl.name}＋${formatYenShort(bonus)}`);
           });
-          Sound.fanfare(); launchConfetti(1800);
+          launchConfetti(1800);
           finishNews('inbound_surge', {
             badge: '📺 経済ニュース速報！',
             title: '外国人観光客が過去最高を更新！！',
@@ -20914,7 +20999,7 @@
         const winner = GAME.players[Math.floor(Math.random() * GAME.players.length)];
         const prize = 2500;
         winner.money += prize;
-        Sound.fanfare(); launchConfetti(1900);
+        launchConfetti(1900);
         finishNews('b_gourmet', {
           badge: '📺 グルメニュース速報！',
           title: '全国B級グルメグランプリ開幕！！',
@@ -20938,7 +21023,7 @@
             given.push(`${pl.name}:＋1,000万円`);
           }
         });
-        Sound.fanfare(); launchConfetti(2000);
+        launchConfetti(2000);
         finishNews('new_shinkansen', {
           badge: '📺 鉄道ニュース速報！',
           title: '新型新幹線が華々しくデビュー！！',
@@ -20956,7 +21041,7 @@
           pl.money += b;
           list.push(`${pl.name}＋${formatYenShort(b)}`);
         });
-        Sound.fanfare(); launchConfetti(1600);
+        launchConfetti(1600);
         finishNews('bumper_harvest', {
           badge: '📺 農業ニュース速報！',
           title: '今年の日本は記録的な大豊作！！',
@@ -20974,7 +21059,6 @@
           pl.money += b;
           list.push(`${pl.name}＋1,200万`);
         });
-        Sound.fanfare();
         finishNews('onsen_boom', {
           badge: '📺 旅行ニュース速報！',
           title: '空前の「全国温泉めぐりブーム」到来！！',
@@ -20989,7 +21073,7 @@
         const lucky = GAME.players[Math.floor(Math.random() * GAME.players.length)];
         const rarePool = ['nozomi', 'warp', 'special', 'super'];
         const cKey = rarePool[Math.floor(Math.random() * rarePool.length)];
-        Sound.fanfare(); launchConfetti(1800);
+        launchConfetti(1800);
         let impact = '';
         if (lucky.cards.length < 6) {
           lucky.cards.push(cKey);
@@ -21013,7 +21097,7 @@
         const byProps = [...GAME.players].sort((a, b) => countProps(a.idx) - countProps(b.idx) || getTotalAssets(a.idx) - getTotalAssets(b.idx));
         const target = byProps[0];
         target.money += 2000;
-        Sound.fanfare(); launchConfetti(1700);
+        launchConfetti(1700);
         finishNews('local_grant', {
           badge: '📺 地域応援ニュース！',
           title: '地方創生グランプリ応援補助金！！',
@@ -21028,7 +21112,7 @@
       pool.push({ id: 'lottery_win', weight: 10, run: () => {
         const lucky = Math.random() < 0.5 ? ranked[2] : GAME.players[Math.floor(Math.random() * GAME.players.length)];
         lucky.money += 3000;
-        Sound.fanfare(); launchConfetti(2200);
+        launchConfetti(2200);
         finishNews('lottery_win', {
           badge: '📺 びっくりニュース！',
           title: 'ご当地ジャンボ宝くじ 高額当選！！',
@@ -21044,7 +21128,7 @@
         const lucky = Math.random() < 0.65 ? ranked[2] : ranked[Math.floor(Math.random() * 3)];
         const giftPool = ['express', 'super', 'nozomi', 'warp', 'special'];
         const giftKey = giftPool[Math.floor(Math.random() * giftPool.length)];
-        Sound.fanfare(); launchConfetti(1800);
+        launchConfetti(1800);
         let impact = '', detail = '';
         if (lucky.cards.length < 6) {
           lucky.cards.push(giftKey);
@@ -21075,7 +21159,6 @@
               hits.push(`${pl.name}−800万`);
             }
           });
-          Sound.minus();
           finishNews('price_hike', {
             badge: '📺 経済ニュース速報！',
             title: '燃料・物価高騰で運行コスト上昇…',
@@ -21092,7 +21175,7 @@
       if ([3, 4, 5].includes(month)) {
         pool.push({ id: 'sakura_front', weight: 18, run: () => {
           GAME.players.forEach(pl => { pl.money += 1000; });
-          Sound.fanfare(); launchConfetti(2000);
+          launchConfetti(2000);
           finishNews('sakura_front', {
             badge: '🌸 春の季節ニュース！',
             title: '桜前線が史上最速で満開に！！',
@@ -21107,7 +21190,7 @@
       if ([6, 7, 8].includes(month)) {
         pool.push({ id: 'summer_fireworks', weight: 18, run: () => {
           GAME.players.forEach(pl => { pl.money += 1200; });
-          Sound.fanfare(); launchConfetti(2200);
+          launchConfetti(2200);
           finishNews('summer_fireworks', {
             badge: '🎆 夏の季節ニュース！',
             title: '全国花火大会スペシャルが大盛況！！',
@@ -21131,7 +21214,6 @@
               hitSummaries.push(`${pl.name}−${formatYenShort(cost)}`);
             }
           });
-          Sound.minus();
           finishNews('typhoon', {
             badge: '📺 緊急ニュース速報！',
             title: '大型台風が日本列島に上陸！',
@@ -21152,7 +21234,7 @@
             pl.money += b;
             list.push(`${pl.name}＋${formatYenShort(b)}`);
           });
-          Sound.fanfare(); launchConfetti(1800);
+          launchConfetti(1800);
           finishNews('autumn_leaves', {
             badge: '🍁 秋の季節ニュース！',
             title: '紅葉シーズンで観光列車が満員御礼！！',
@@ -21178,7 +21260,7 @@
               gifts.push(`${pl.name}:＋1,500万`);
             }
           });
-          Sound.fanfare(); launchConfetti(2200);
+          launchConfetti(2200);
           finishNews('santa_present', {
             badge: '🎅 12月クリスマス速報！',
             title: 'サンタクロースから全員にプレゼント！！',
@@ -21195,7 +21277,7 @@
           ranked[2].money += 2500;
           ranked[1].money += 1000;
           ranked[0].money += 500;
-          Sound.fanfare(); launchConfetti(2200);
+          launchConfetti(2200);
           finishNews('newyear_otoshidama', {
             badge: '🎍 新春ニュース速報！',
             title: 'お正月・大逆転お年玉ボーナス！！',
@@ -21217,7 +21299,6 @@
               hits.push(`${pl.name}−1,000万`);
             }
           });
-          Sound.minus();
           finishNews('heavy_snow', {
             badge: '❄️ 冬の緊急ニュース！',
             title: '日本海側で記録的な大雪！！',
@@ -21233,7 +21314,7 @@
       if (!(GAME.expressFeverTurns > 0)) {
         pool.push({ id: 'news_express_fever', weight: 16, run: () => {
           GAME.expressFeverTurns = 2;
-          Sound.fanfare(); launchConfetti(2000);
+          launchConfetti(2000);
           finishNews('news_express_fever', {
             badge: '臨時ニュース・ルール変化',
             title: '全国・急行フィーバー開幕！！',
@@ -21248,7 +21329,7 @@
       if (!(GAME.bargainTurns > 0)) {
         pool.push({ id: 'news_property_bargain', weight: 16, run: () => {
           GAME.bargainTurns = 2;
-          Sound.fanfare(); launchConfetti(2000);
+          launchConfetti(2000);
           finishNews('news_property_bargain', {
             badge: '臨時ニュース・ルール変化',
             title: '全国・物件バーゲンセール！！',
@@ -21265,7 +21346,7 @@
           GAME.destBonusDouble = true;
           const dNode = nodeMap.get(GAME.destinationId);
           const dName = dNode ? dNode.name : '目的地';
-          Sound.fanfare(); launchConfetti(2200);
+          launchConfetti(2200);
           finishNews('news_dest_double', {
             badge: '臨時ニュース・ルール変化',
             title: '目的地ボーナス 2倍速報！！',
