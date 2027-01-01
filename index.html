@@ -6438,6 +6438,7 @@
         if (this.playExternal('select', 0.6)) return;
         this.tone(740, 0.05, 'triangle', 0.11);
       },
+      confirm() { this.select(); },
       cancel() {
         if (this.playExternal('cancel', 0.65)) return;
         this.tone(360, 0.08, 'triangle', 0.11, 0);
@@ -18337,6 +18338,7 @@
         if (phase !== 'CRANK') return;
         phase = 'DECEL';
         isHolding = false;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
         primaryBtn.classList.remove('is-holding');
         primaryBtn.classList.add('hidden');
         cleanupListeners();
@@ -18352,26 +18354,12 @@
         const dropMs = GAME.fastMode ? 900 : 1450;
         const suspenseMs = GAME.fastMode ? 450 : 880;
 
-        const decelStart = performance.now();
-        const startVel = Math.max(angularVel, 520);
-        const tickDecel = (now) => {
+        const startBallDrop = () => {
           if (closed || phase !== 'DECEL') return;
-          const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
-          lastFrameTime = now;
-          const prog = Math.min(1, (now - decelStart) / decelMs);
-          angularVel = startVel * Math.pow(1 - prog, 1.8);
-          drumAngle += angularVel * dt;
-          if (rotor) rotor.setAttribute('transform', `rotate(${drumAngle.toFixed(1)} 320 172)`);
-          if (drumAngle - lastTickAngle >= 58) {
-            lastTickAngle = drumAngle;
-            Sound.diceTick();
-          }
-          if (prog < 1) {
-            rafId = requestAnimationFrame(tickDecel);
-          } else {
-            // 出口が真下を向いてガタン！
-            phase = 'DROP';
-            Sound.confirm();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          // 出口が真下を向いてガタン！
+          phase = 'DROP';
+          Sound.select();
             if (statusMain) statusMain.textContent = 'コロコロコロ…！何色の玉だ！？';
             if (statusSub) statusSub.textContent = '受け皿へ転がり落ちた…！';
             if (ballGroup) {
@@ -18488,10 +18476,34 @@
                 }
               }, suspenseMs);
             }, dropMs);
+        };
+
+        const decelStart = performance.now();
+        const startVel = Math.max(angularVel, 520);
+        const tickDecel = (now) => {
+          if (closed || phase !== 'DECEL') return;
+          const dt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
+          lastFrameTime = now;
+          const prog = Math.min(1, (now - decelStart) / decelMs);
+          angularVel = startVel * Math.pow(1 - prog, 1.8);
+          drumAngle += angularVel * dt;
+          if (rotor) rotor.setAttribute('transform', `rotate(${drumAngle.toFixed(1)} 320 172)`);
+          if (drumAngle - lastTickAngle >= 58) {
+            lastTickAngle = drumAngle;
+            Sound.diceTick();
+          }
+          if (prog < 1) {
+            rafId = requestAnimationFrame(tickDecel);
+          } else {
+            startBallDrop();
           }
         };
         lastFrameTime = performance.now();
         rafId = requestAnimationFrame(tickDecel);
+        // バックグラウンド化などでrAFが止まってもフリーズしない安全タイマー
+        addTimer(() => {
+          if (!closed && phase === 'DECEL') startBallDrop();
+        }, decelMs + 600);
       };
 
       const tickCrank = (now) => {
@@ -18534,6 +18546,10 @@
         // 連打でも気持ちよく進むようにタップごとに＋18%ブースト！
         charge = Math.min(100, charge + 18);
         angularVel = Math.max(angularVel, 380);
+        if (charge >= 100) {
+          triggerDropSequence();
+          return;
+        }
         primaryBtn.classList.add('is-holding');
         primaryBtn.textContent = 'そのまま回してー！！（ガラガラ…！）';
         if (statusMain) statusMain.textContent = 'ガラガラ回転中…！！もっと回して玉を出そう！';
@@ -24199,7 +24215,7 @@
             if (val >= 5 && typeof Sound.kaijuStep === 'function') {
               Sound.kaijuStep();
             } else {
-              Sound.confirm();
+              Sound.select();
             }
             const partialLoss = Math.min(actual, runningSum * unitPerPip);
             formulaEl.textContent = `${shownRolls.join(' ＋ ')} ＝ 合計 ${runningSum}`;
