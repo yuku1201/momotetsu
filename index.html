@@ -8896,7 +8896,9 @@
       slash:        'bgm/slash.mp3',        // 攻撃・妨害カードカットインの素振り音
       explosion:    'bgm/explosion.mp3',    // キングボンビー大悪行・サクラジマン捕獲の大爆発
       thunderStorm: 'bgm/thunder_storm.mp3',// ハリケーンボンビー・台風／大雪ニュースの雷雨
-      bell:         'bgm/bell.mp3'          // ターン交代バナー・ご当地の親切な人の鈴音
+      bell:           'bgm/bell.mp3',          // ターン交代バナー・ご当地の親切な人の鈴音
+      jiisanAlarm:    'bgm/jiisan_alarm.mp3',  // でんぢゃらすじーさん駅出現の警報サイレン
+      keshikasuSpawn: 'bgm/keshikasu_spawn.mp3' // ケシカスくん駅出現のコミカルジングル
     };
 
     const Sound = {
@@ -9256,6 +9258,21 @@
         if (this.playExternal('bell', 0.74)) return;
         this.tone(1318.5, 0.14, 'sine', 0.11, 0);
         this.tone(1760, 0.22, 'sine', 0.09, 0.06);
+      },
+      jiisanAlarm() {
+        if (this.playExternal('jiisanAlarm', 0.78)) return;
+        this.tone(740, 0.16, 'sawtooth', 0.11, 0);
+        this.tone(520, 0.16, 'sawtooth', 0.10, 0.17);
+        this.tone(740, 0.16, 'sawtooth', 0.11, 0.36);
+        this.tone(520, 0.18, 'sawtooth', 0.10, 0.53);
+      },
+      keshikasuSpawn() {
+        if (this.playExternal('keshikasuSpawn', 0.76)) return;
+        this.tone(523.25, 0.08, 'triangle', 0.12, 0);
+        this.tone(659.25, 0.08, 'triangle', 0.12, 0.09);
+        this.tone(587.33, 0.08, 'triangle', 0.11, 0.18);
+        this.tone(783.99, 0.11, 'triangle', 0.13, 0.27);
+        this.tone(1046.5, 0.18, 'sine', 0.12, 0.38);
       }
     };
 
@@ -10732,6 +10749,22 @@
         _helperTone(ctx, now, 340, 0.14, 0.74, 'sine', 0.10, 1520);
         // 彼方で星になる「キラーン✨」
         _helperChord(ctx, now, [1318.5, 1760.0, 2093.0], 0.96, 0.42, 'sine', 0.08, 0.025);
+      } catch (e) {}
+    }
+
+    function playJiisanLandSE() {
+      try {
+        if (!Sound || !Sound.enabled) return;
+        Sound.init();
+        const ctx = Sound.ctx;
+        if (!ctx) return;
+        const now = ctx.currentTime + 0.01;
+        // 上空から落下「ヒューーッ…」→ 着地「ドスン！」→ コミカル「ボヨヨ〜ン！」
+        _helperTone(ctx, now, 1180, 0.00, 0.26, 'sine', 0.08, 220);
+        _helperNoise(ctx, now, 0.25, 0.16, 0.20, 'lowpass', 720, 95, 1.2);
+        _helperTone(ctx, now, 150, 0.25, 0.18, 'triangle', 0.22, 46);
+        _helperTone(ctx, now, 180, 0.40, 0.14, 'sine', 0.13, 410);
+        _helperTone(ctx, now, 410, 0.54, 0.16, 'sine', 0.10, 250);
       } catch (e) {}
     }
 
@@ -21970,6 +22003,7 @@
           if (res.blowAway && res.blowAway.toNodeId) {
             GAME.phase = 'MODAL';
             focusOnNode(res.blowAway.toNodeId, 'closeup', 520);
+            if (typeof playJiisanLandSE === 'function') playJiisanLandSE();
             if (typeof showFloatPopup === 'function') {
               showFloatPopup(`${res.blowAway.victimName}社長、${res.blowAway.toStation}に着地！！`, true);
             }
@@ -30195,7 +30229,9 @@
       GAME.goldenCooldown = 5;
       renderDestinationMarker();
       focusOnNode(picked.id, 'closeup', 500);
-      Sound.fanfare();
+      if (guestDef.id === 'jiisan') Sound.jiisanAlarm();
+      else if (guestDef.id === 'keshikasu') Sound.keshikasuSpawn();
+      else Sound.fanfare();
       if (typeof launchConfetti === 'function') launchConfetti(2200);
       const edu = (typeof getStationEdu === 'function') ? getStationEdu(picked) : null;
       const locStr = edu ? `${edu.pref}・${edu.region}地方` : `${inferNodeRegion(picked.id)}地方`;
